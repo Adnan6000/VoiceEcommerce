@@ -8,7 +8,7 @@ const Product = require('../models/Product');
 //@access Private
 
 const addToCart = asyncHandler(async (req, res) => {
-    const { productId, qty } = req.body;
+    const { productId, qty, color, size } = req.body;
 
     // 1. Fetch the product to get details (Name, Image)
     const productData = await Product.findById(productId);
@@ -34,7 +34,9 @@ const addToCart = asyncHandler(async (req, res) => {
                 product: productId,
                 name: productData.name,
                 image: productData.image,
-                qty: qty
+                qty: qty,
+                color: color || '',
+                size: size || ''
             });
         }
         await cart.save();
@@ -47,7 +49,9 @@ const addToCart = asyncHandler(async (req, res) => {
                 product: productId,
                 name: productData.name,
                 image: productData.image,
-                qty: qty
+                qty: qty,
+                color: color || '',
+                size: size || ''
             }]
         });
         res.status(201).json(newCart);

@@ -4,8 +4,10 @@ const {
     addOrderItems,
     getOrderById,
     updateOrderToShipped,
+    updateOrderToDelivered,
     getMyOrders,
-    getOrders
+    getOrders,
+    getOrderTrackingById
 } = require('../controllers/orderController');
 const { protect, admin } = require('../middleware/authMiddleware');
 
@@ -19,7 +21,13 @@ router.route('/myorders')
 router.route('/:id')
     .get(protect, getOrderById); // View Order (Customer/Admin)
 
+router.route('/:id/track')
+    .get(getOrderTrackingById); // Public Order Tracking (no auth required)
+
 router.route('/:id/ship')
     .put(protect, admin, updateOrderToShipped); // Ship Order (Admin Only)
+
+router.route('/:id/deliver')
+    .put(protect, admin, updateOrderToDelivered); // Mark as Delivered (Admin Only)
 
 module.exports = router;

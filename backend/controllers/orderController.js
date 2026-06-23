@@ -42,9 +42,10 @@ const addOrderItems = asyncHandler(async (req, res) => {
             name: item.name,
             qty: item.qty,
             image: item.image,
+            color: item.color, // VARIANT SNAPSHOT
+            size: item.size,   // VARIANT SNAPSHOT
             priceAtPurchase: price, // THE PRICE SNAPSHOT
             product: item.product,
-            // Note: Variant logic is simplified to Product for now, will link to Variant later
         });
 
         // 4. Inventory Deduction (Stock Rollback)
@@ -86,6 +87,12 @@ const getOrderById = asyncHandler(async (req, res) => {
         .populate('user', 'name email');
     
     if (order) {
+        // IDOR / BOLA Prevention Check
+        if (order.user._id.toString() !== req.user._id.toString() && !req.user.isAdmin) {
+            res.status(403);
+            throw new Error('Not authorized to view this order');
+        }
+
         // FInd the separate items
         const items = await OrderItem.find({ order: order._id});
 
@@ -127,7 +134,7 @@ const updateOrderToShipped = asyncHandler(async (req, res) => {
 // @route  GET /api/orders/myorders
 // @access  Private
 const getMyOrders = asyncHandler(async (req, res) => {
-    const orders = await Order.find({ user: req.user._id});
+    const orders = await Order.find({ user: req.user._id }).populate('items');
     res.json(orders);
 });
 
@@ -140,10 +147,65 @@ const getOrders = asyncHandler(async (req, res) => {
     res.json(orders);
 });
 
+// --- MARK AS DELIVERED (Admin Dashboard) ---
+// @desc  Mark order as delivered
+// @route PUT /api/orders/:id/deliver
+// @access Private/Admin
+const updateOrderToDelivered = asyncHandler(async (req, res) => {
+    const order = await Order.findById(req.params.id);
+
+    if (order) {
+        order.isDelivered = true;
+        order.deliveredAt = Date.now();
+
+        const updatedOrder = await order.save();
+        res.json(updatedOrder);
+    } else {
+        res.status(404);
+        throw new Error('Order not found');
+    }
+});
+
+// @desc    Get order tracking info by ID (Public)
+// @route   GET /api/orders/:id/track
+// @access  Public
+const getOrderTrackingById = asyncHandler(async (req, res) => {
+    const order = await Order.findById(req.params.id);
+    if (order) {
+        const items = await OrderItem.find({ order: order._id });
+        res.json({
+            _id: order._id,
+            totalPrice: order.totalPrice,
+            isPaid: order.isPaid,
+            paidAt: order.paidAt,
+            isShipped: order.shippedAt ? true : false,
+            shippedAt: order.shippedAt,
+            isDelivered: order.isDelivered,
+            deliveredAt: order.deliveredAt,
+            courierService: order.courierService,
+            trackingId: order.trackingId,
+            createdAt: order.createdAt,
+            items: items.map(item => ({
+                name: item.name,
+                qty: item.qty,
+                image: item.image,
+                color: item.color,
+                size: item.size,
+                priceAtPurchase: item.priceAtPurchase
+            }))
+        });
+    } else {
+        res.status(404);
+        throw new Error('Order not found');
+    }
+});
+
 module.exports = {
     addOrderItems,
     getOrderById,
     updateOrderToShipped,
+    updateOrderToDelivered,
     getMyOrders,
-    getOrders
+    getOrders,
+    getOrderTrackingById
 };

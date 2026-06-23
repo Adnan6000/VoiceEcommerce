@@ -15,6 +15,8 @@ const userSchema = mongoose.Schema({
     // accessibility_mode: {type: Boolean, default: false}
 
     //--- NEW FIELDS ---
+    phone: { type: String, default: '' },
+    shippingAddress: { type: String, default: '' },
     isVerified: {
         type: Boolean,
         default: false

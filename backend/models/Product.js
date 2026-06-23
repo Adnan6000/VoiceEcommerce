@@ -11,13 +11,13 @@ const productSchema = mongoose.Schema({
     // 2. LINK TO CATEGORY (Grouping)
     category: {
         type: mongoose.Schema.Types.ObjectId,
-        required: true,
+        required: false,
         ref: 'Category'
     },
     // 3. LINK TO SUPPLIER (Source of Product)
     supplier: { //Source (Anomaly Fix)
         type: mongoose.Schema.Types.ObjectId,
-        required: true,
+        required: false,
         ref: 'Supplier'
     },
     // 4. CORE PRODUCT DETAILS
@@ -27,15 +27,18 @@ const productSchema = mongoose.Schema({
     },
     image: {
         type: String,
-        required: true
+        required: false,
+        default: 'https://via.placeholder.com/400'
     },
     description: {
         type: String,
-        required: true
+        required: false,
+        default: ''
     },
     brand: { // e.g., "Apple", or "Samsung"
         type: String,
-        required: true,
+        required: false,
+        default: 'VocoMart'
     },
     // 5. PRICE LOGIC (ERP Standard)
     cost_price: { // What BUSINESS pays (Hidden from Customer)
@@ -56,18 +59,46 @@ const productSchema = mongoose.Schema({
         required: true,
         default: 0
     },
-    // 7. VOICE LOGIC (For Jarvis)
+    // 7. VOICE LOGIC
     voice_Keywords: [String], // Array of words like ["Kicks", "Joggers"]
-    search_hits: {// To rank popular items
+    search_hits: { // To rank popular items
         type: Number,
         default: 0
-    }
+    },
     // 8. SOCIAL PROOF
-    // rating: {
-    //     type: Number,
-    //     required: true,
-    //     default: 0
-    // }
+    rating: {
+        type: Number,
+        required: true,
+        default: 0
+    },
+    numReviews: {
+        type: Number,
+        required: true,
+        default: 0
+    },
+    
+    // 8. VARIANTS (Sizes & Colors) 
+    colors: [{
+        type: String
+    }],
+    sizes: [{
+        type: String    
+    }],
+    reviews: [{
+        user: {
+            type: mongoose.Schema.Types.ObjectId,
+            required: true,
+            ref: 'User'
+        },
+        name: { type: String, required: true },
+        rating: { type: Number, required: true },
+        comment: { type: String, required: true },
+        createdAt: { type: Date, default: Date.now }
+    }],
+    specifications: [{
+        key: { type: String, required: true },
+        value: { type: String, required: true }
+    }]
 }, {
     timestamps: true
 });

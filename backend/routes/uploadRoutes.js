@@ -1,40 +1,66 @@
-// File: backend/controllers/uploadRoutes.js
+// File: backend/routes/uploadRoutes.js
 const express = require('express');
 const path = require('path');
-const router = express.Router();
 const multer = require('multer');
+const cloudinary = require('cloudinary').v2;
+const { CloudinaryStorage } = require('multer-storage-cloudinary');
 
-// Define where to store the files
-const storage = multer.diskStorage({
+const router = express.Router();
+
+// Determine storage type from environment
+const storageType = process.env.STORAGE_TYPE || 'local';
+
+let storage;
+
+if (storageType === 'cloudinary') {
+  // Cloudinary configuration (reads CLOUDINARY_URL from .env)
+  cloudinary.config();
+  storage = new CloudinaryStorage({
+    cloudinary: cloudinary,
+    params: {
+      folder: 'vocomart_products',
+      allowedFormats: ['jpg', 'jpeg', 'png', 'webp'],
+    },
+  });
+} else {
+  // Local disk storage (fallback)
+  storage = multer.diskStorage({
     destination(req, file, cb) {
-        cb(null, 'uploads/'); // Files will be saved in an /uploads folder
+      cb(null, 'uploads/');
     },
     filename(req, file, cb) {
-        cb(null, `${file.fieldname}-${Date.now()}${path.extname(file.originalname)}`);
-    }
-});
-
-// Check file type (Only allow images)
-function checkFileType(file, cb) {
-    const filetypes = /jpg|jpeg|png/;
-    const extname = filetypes.test(path.extname(file.originalname).toLowerCase());
-    const mimetype = filetypes.test(file.mimetype);
-    if (extname && mimetype) {
-        return cb(null, true);
-    } else {
-        cb('Images only! (jpg, jpeg, png)');
-    }
+      cb(null, `${file.fieldname}-${Date.now()}${path.extname(file.originalname)}`);
+    },
+  });
 }
 
-const upload = multer({
-    storage,
-    fileFilter: function (req, file, cb) {
-        checkFileType(file, cb);
-    }
-});
+// File filter (same for both)
+const fileFilter = (req, file, cb) => {
+  const filetypes = /jpg|jpeg|png|webp/;
+  const extname = filetypes.test(path.extname(file.originalname).toLowerCase());
+  const mimetype = filetypes.test(file.mimetype);
+  if (extname && mimetype) {
+    return cb(null, true);
+  } else {
+    cb(new Error('Images only! (jpg, jpeg, png, webp)'));
+  }
+};
 
-router.post('/', upload.single('image'), (req, res) => {
-    res.send(`/${req.file.path.replace(/\\/g, "/")}`);
+const { protect, admin } = require('../middleware/authMiddleware');
+
+const upload = multer({ storage, fileFilter });
+
+router.post('/', protect, admin, upload.single('image'), (req, res) => {
+  if (!req.file) {
+    return res.status(400).json({ message: 'No image uploaded' });
+  }
+
+  // Return the appropriate URL
+  const imageUrl = storageType === 'cloudinary' 
+    ? req.file.path                     // Cloudinary secure URL
+    : `/${req.file.path.replace(/\\/g, '/')}`;  // Local relative path
+
+  res.json({ imageUrl });
 });
 
 module.exports = router;

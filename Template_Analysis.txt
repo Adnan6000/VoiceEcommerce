@@ -1,0 +1,132 @@
+=== Document: FYP_Report_Template.docx ===
+Total Paragraphs: 459
+Total Tables: 0
+
+--- Paragraph Structures (First {max_paras} paragraphs) ---
+[4] (Style: Normal) Emerson University Multan
+[5] (Style: Normal) Faculty of Computing and Emerging Technologies
+[8] (Style: Normal) Project Title
+[10] (Style: Normal) A project submitted
+[11] (Style: Normal) in partial fulfillment of the requirements for the degree of
+[12] (Style: Normal) Bachelor of Science in {Program Name}
+[15] (Style: Normal) by
+[16] (Style: Normal) Student’s First Name Middle Initial Last Name (Student ID)
+[17] (Style: Normal) Student’s First Name Middle Initial Last Name (Student ID)
+[18] (Style: Normal) Student’s First Name Middle Initial Last Name (Student ID)
+[20] (Style: Normal) Supervised by
+[21] (Style: Normal) Supervisor’s First Name Middle Initial Last Name
+[23] (Style: Normal) Month, Year
+[26] (Style: Heading 4) CERTIFICATE
+[31] (Style: Normal)     Dated:	 	
+[34] (Style: Heading 5) Final Approval
+[36] (Style: Normal) It is certified that project report titled „Title of your project‟ submitted by Name of Student1, Name of Student2 and N
+...
+[40] (Style: Heading 5) COMMITEE
+[46] (Style: Normal) Dr. Sohail Raza Chohan
+[47] (Style: Normal) Head of Department:	Signature:
+[50] (Style: Normal) Dr. Binish Raza
+[51] (Style: Normal) Project Coordinator:	Signature:
+[54] (Style: Normal) Supervisor Name
+[55] (Style: Normal) Supervisor:	Signature:
+[57] (Style: Heading 1) Declaration
+[59] (Style: Normal) We have read the project guidelines and we understand the meaning of academic dishonesty, in particular plagiarism and c
+...
+[63] (Style: Normal) Group Members: 
+[65] (Style: Normal) Student 1 Name: 
+[66] (Style: Normal) Roll No: 
+[67] (Style: Normal) Signature:                                …………………………
+[70] (Style: Normal) Student 2 Name: 
+[71] (Style: Normal) Roll No: 
+[72] (Style: Normal) Signature:                                …………………………
+[74] (Style: Normal) Student 3 Name:  
+[75] (Style: Normal) Roll No: 
+[76] (Style: Normal) Signature:                                …………………………
+[78] (Style: Heading 2) Statement of Submission
+[80] (Style: Normal) This is to certify that Name of Student Roll No. Roll no of Student, Name of Student Roll No. Roll no of Student and Nam
+...
+[88] (Style: Normal) Supervisor Name:  ………………………
+[90] (Style: Normal) Signature:         …………………………
+[92] (Style: Normal) Date: ………………………
+[101] (Style: Heading 2) Turnitin Originality Report
+[103] (Style: Normal) Attached your Project of Turnitin Report
+[104] (Style: Normal (Web)) In line with accepted academic standards, the similarity index for FYP reports must not exceed 20%, excluding references
+...
+[105] (Style: Normal (Web)) AI-generated content must not exceed 10% of the total report, and any use of AI tools must be clearly acknowledged. AI m
+...
+[106] (Style: Normal (Web)) Exceeding the allowed similarity or AI usage percentage will be treated as a breach of academic integrity and may result
+...
+[110] (Style: Heading 2) Dedication
+[112] (Style: Normal) This project is dedicated to my father, who taught me that the best kind of knowledge to have is that which is learned f
+...
+[136] (Style: Heading 2) Acknowledgement
+[138] (Style: Body Text) We truly acknowledge the cooperation and help make by Name of Acknowledger, Designation of Address of Organization. He h
+...
+
+--- Headings in Document ---
+[Para 26] (Heading 4) CERTIFICATE
+[Para 34] (Heading 5) Final Approval
+[Para 40] (Heading 5) COMMITEE
+[Para 57] (Heading 1) Declaration
+[Para 60] (Heading 2) 
+[Para 61] (Heading 2) 
+[Para 77] (Heading 2) 
+[Para 78] (Heading 2) Statement of Submission
+[Para 101] (Heading 2) Turnitin Originality Report
+[Para 109] (Heading 2) 
+[Para 110] (Heading 2) Dedication
+[Para 135] (Heading 2) 
+[Para 136] (Heading 2) Acknowledgement
+[Para 137] (Heading 2)                                                                                   
+[Para 160] (Heading 2) Abstract
+[Para 205] (Heading 2) 
+[Para 218] (Heading 2) List of Figures
+[Para 249] (Heading 2) List of Tables
+[Para 286] (Heading 1) Introduction
+[Para 300] (Heading 1) Chapter 1: Introduction
+[Para 302] (Heading 2) 1.1 Overview
+[Para 304] (Heading 2) 1.2 Problem Statement
+[Para 306] (Heading 2) 1.3 Need and Significance
+[Para 308] (Heading 2) 1.4 Objectives
+[Para 310] (Heading 2) 1.5 Drawbacks of Existing System
+[Para 312] (Heading 2) 1.6 Proposed Solution
+[Para 314] (Heading 2) 1.7 Scope and Application
+[Para 316] (Heading 2) 1.8 Organization of Report
+[Para 326] (Heading 1) Literature Review and Background Study
+[Para 329] (Heading 1) Chapter 2: Literature Review and Background Study
+[Para 331] (Heading 2) 2.1 Review of Related Work
+[Para 333] (Heading 2) 2.2 Comparative Analysis
+[Para 335] (Heading 2) 2.3 Identified Gaps
+[Para 337] (Heading 2) 2.4 Technologies and Tools Used
+[Para 339] (Heading 2) 2.5 Summary
+[Para 353] (Heading 1) Chapter 3: System Analysis and Requirements
+[Para 355] (Heading 2) 3.1 Introduction
+[Para 357] (Heading 2) 3.2 Purpose and Scope
+[Para 359] (Heading 2) 3.3 System Overview
+[Para 361] (Heading 2) 3.4 User Roles and Characteristics
+[Para 363] (Heading 2) 3.5 Functional Requirements
+[Para 365] (Heading 2) 3.6 Non-functional Requirements
+[Para 367] (Heading 2) 3.7 Constraints and Assumptions
+[Para 369] (Heading 2) 3.8 Interface Requirements
+[Para 382] (Heading 1) Chapter 4: System Modeling and Design
+[Para 384] (Heading 2) 4.1 System Architecture
+[Para 386] (Heading 2) 4.2 Design Methodology
+[Para 388] (Heading 2) 4.3 Use Case Diagram and Description
+[Para 390] (Heading 2) 4.4 Class / Sequence / Activity Diagrams
+[Para 392] (Heading 2) 4.5 Database Design
+[Para 394] (Heading 2) 4.6 User Interface Design
+[Para 407] (Heading 1) Chapter 5: System Implementation and Testing
+[Para 409] (Heading 2) 5.1 Implementation Environment
+[Para 411] (Heading 2) 5.2 Coding and Integration
+[Para 413] (Heading 2) 5.3 Module-wise Implementation
+[Para 415] (Heading 2) 5.4 Testing Objectives and Techniques
+[Para 417] (Heading 2) 5.5 Test Cases and Results
+[Para 419] (Heading 2) 5.6 System Evaluation and Validation
+[Para 439] (Heading 1) Chapter 6: Results, Discussion, and Conclusion
+[Para 441] (Heading 2) 6.1 Results and Output Screens
+[Para 443] (Heading 2) 6.2 Discussion and Analysis
+[Para 445] (Heading 2) 6.3 Comparison with Existing Systems
+[Para 447] (Heading 2) 6.4 Limitations
+[Para 449] (Heading 2) 6.5 Future Enhancements
+[Para 451] (Heading 2) 6.6 Conclusion
+[Para 454] (Heading 1) References
+[Para 457] (Heading 1) Appendices

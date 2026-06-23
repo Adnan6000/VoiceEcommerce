@@ -20,6 +20,8 @@ const orderItemSchema = mongoose.Schema({
     name: { type: String, required: true},
     image: { type: String, required: true },
     qty: { type: Number, required: true },
+    color: { type: String, required: false },
+    size: { type: String, required: false },
     // CRITICAL: Price is frozen here. Solves the Update Anomaly.
     priceAtPurchase: { 
         type: Number,

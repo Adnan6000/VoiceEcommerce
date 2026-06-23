@@ -18,29 +18,35 @@ const createProduct = asyncHandler(async (req, res) => {
         category, // This is Category ID
         supplier, // This is Supplier ID
         countInStock,
-        voice_keywords
+        voice_keywords,
+        colors,
+        sizes,
+        specifications
     } = req.body;
 
-    // 2. Simple validation
-    if (!name || !price || !cost_price || !category || !supplier) {
+    // 2. Simple validation (only require name, price, category)
+    if (!name || !price) {
         res.status(400);
-        throw new Error('Please fill all required fields, including Supplier IDs');
+        throw new Error('Please fill all required fields (name and price)');
     }
 
     // 3. Create the product linked to Admin, Category, and Supplier
     const product = new Product({
         name,
         price,
-        cost_price,
+        cost_price: cost_price || 0,
         user: req.user._id, // The Admin logged in
-        image,
-        brand,
-        category,
-        supplier,
-        countInStock,
+        image: image || 'https://via.placeholder.com/400',
+        brand: brand || 'VocoMart',
+        category: category || undefined,
+        supplier: supplier || undefined,
+        countInStock: countInStock || 0,
         numReviews: 0,
-        description,
-        voice_keywords
+        description: description || '',
+        voice_keywords,
+        colors: colors || [],
+        sizes: sizes || [],
+        specifications: specifications || []
     });
 
     const createdProduct = await product.save();
@@ -67,7 +73,7 @@ const deleteProduct = asyncHandler(async (req, res) => {
 // @route PUT /api/products/:id
 // @access Private/Admin
 const updateProduct = asyncHandler(async (req, res) => {
-    const { name, price, description, image, brand, category, countInStock, voice_keywords } = req.body;
+    const { name, price, description, image, brand, category, countInStock, voice_keywords, colors, sizes, specifications } = req.body;
     const product = await Product.findById(req.params.id);
     
     if (product) {
@@ -77,8 +83,11 @@ const updateProduct = asyncHandler(async (req, res) => {
         product.image = image || product.image;
         product.brand = brand || product.brand;
         product.category = category || product.category;
-        product.countInStock = countInStock || product.countInStock;
-        Product.voice_keywords = voice_keywords || product.voice_keywords;
+        product.countInStock = countInStock !== undefined ? countInStock : product.countInStock;
+        product.voice_keywords = voice_keywords || product.voice_keywords;
+        if (colors) product.colors = colors;
+        if (sizes) product.sizes = sizes;
+        if (specifications) product.specifications = specifications;
 
         const updatedProduct = await product.save();
         res.json(updatedProduct);
@@ -87,19 +96,98 @@ const updateProduct = asyncHandler(async (req, res) => {
         throw new Error('Product not found');
     }
 });
+function getLevenshteinDistance(a, b) {
+    if (a.length === 0) return b.length;
+    if (b.length === 0) return a.length;
+    const matrix = [];
+    for (let i = 0; i <= b.length; i++) matrix[i] = [i];
+    for (let j = 0; j <= a.length; j++) matrix[0][j] = j;
+    for (let i = 1; i <= b.length; i++) {
+        for (let j = 1; j <= a.length; j++) {
+            if (b.charAt(i - 1) === a.charAt(j - 1)) {
+                matrix[i][j] = matrix[i - 1][j - 1];
+            } else {
+                matrix[i][j] = Math.min(
+                    matrix[i - 1][j - 1] + 1,
+                    Math.min(
+                        matrix[i][j - 1] + 1,
+                        matrix[i - 1][j] + 1
+                    )
+                );
+            }
+        }
+    }
+    return matrix[b.length][a.length];
+}
+
+const getAutoCorrectedKeyword = async (queryStr) => {
+    try {
+        const Product = require('../models/Product');
+        const products = await Product.find({}, 'name voice_Keywords');
+        const dictionary = new Set();
+        products.forEach(p => {
+            if (p.name) {
+                p.name.split(/\s+/).forEach(w => dictionary.add(w.toLowerCase().replace(/[^a-z0-9]/g, '')));
+            }
+            if (p.voice_Keywords) {
+                p.voice_Keywords.forEach(w => dictionary.add(w.toLowerCase().replace(/[^a-z0-9]/g, '')));
+            }
+        });
+
+        const words = queryStr.split(/\s+/);
+        const correctedWords = words.map(word => {
+            const cleanWord = word.toLowerCase().replace(/[^a-z0-9]/g, '');
+            if (cleanWord.length < 3) return word;
+            
+            let bestMatch = cleanWord;
+            let minDistance = 3; 
+            
+            for (const dictWord of dictionary) {
+                if (Math.abs(dictWord.length - cleanWord.length) > 2) continue;
+                const dist = getLevenshteinDistance(cleanWord, dictWord);
+                if (dist < minDistance) {
+                    minDistance = dist;
+                    bestMatch = dictWord;
+                }
+            }
+            return minDistance < 3 ? bestMatch : word;
+        });
+
+        return correctedWords.join(' ');
+    } catch (err) {
+        return queryStr;
+    }
+};
+
 // @desc  Get all products
 // @route GET /api/products
 // @access Public
 const getProducts = asyncHandler(async (req, res) => {
-    // THIS IS THE VOICE SEARCH LOGIC
-    const keyword = req.query.keyword ?{
-        name: {
-            $regex: req.query.keyword, // Matches Partial words
-            $options: 'i' // Case insensitive
+    let keyword = {};
+    if (req.query.keyword) {
+        let cleanedKeyword = req.query.keyword.replace(/^(search for|search|find|show me a|show me|looking for|do you have)\s+/i, '').trim();
+        
+        // Autocorrect the cleaned query
+        cleanedKeyword = await getAutoCorrectedKeyword(cleanedKeyword);
+
+        // Escape regex special chars to prevent ReDoS / injection
+        const escapedKeyword = cleanedKeyword.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
+
+        const words = escapedKeyword.split(/\s+/).filter(w => w.length > 0);
+        if (words.length > 0) {
+            keyword = {
+                $and: words.map(word => ({
+                    $or: [
+                        { name: { $regex: word, $options: 'i' } },
+                        { description: { $regex: word, $options: 'i' } },
+                        { voice_Keywords: { $regex: word, $options: 'i' } }
+                    ]
+                }))
+            };
         }
-    } : {};
-    // Populate replaces the ID with the actual Name (e.g., instead of "65a...", it shows "Electronics")
-    const products = await Product.find({})
+    }
+
+    const products = await Product.find({...keyword})
         .populate('category', 'name voice_alias')
         .populate('supplier', 'name brand_name');
     
@@ -122,10 +210,49 @@ const getProductById = asyncHandler(async (req, res) => {
     }
 });
 
+// @desc   Create new review
+// @route  POST /api/products/:id/reviews
+// @access Private
+const createProductReview = asyncHandler(async (req, res) => {
+    const { rating, comment } = req.body;
+    const product = await Product.findById(req.params.id);
+
+    if (product) {
+        const alreadyReviewed = product.reviews.find(
+            (r) => r.user.toString() === req.user._id.toString()
+        );
+
+        if (alreadyReviewed) {
+            res.status(400);
+            throw new Error('Product already reviewed');
+        }
+
+        const review = {
+            name: req.user.name,
+            rating: Number(rating),
+            comment,
+            user: req.user._id
+        };
+
+        product.reviews.push(review);
+        product.numReviews = product.reviews.length;
+        product.rating =
+            product.reviews.reduce((acc, item) => item.rating + acc, 0) /
+            product.reviews.length;
+
+        await product.save();
+        res.status(201).json({ message: 'Review added' });
+    } else {
+        res.status(404);
+        throw new Error('Product not found');
+    }
+});
+
 module.exports = {
     createProduct,
     getProducts,
     getProductById,
     deleteProduct, // Exported
-    updateProduct // Exported
+    updateProduct, // Exported
+    createProductReview
 };

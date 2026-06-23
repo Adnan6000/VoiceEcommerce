@@ -14,6 +14,35 @@ const orderSchema = mongoose.Schema({
         required: true,
         default: 0.0,
     },
+    // --- Financial & Profit/Loss Tracking ---
+    itemsPrice: {
+        type: Number,
+        default: 0.0
+    },
+    taxPrice: {
+        type: Number,
+        default: 0.0
+    },
+    shippingPrice: {
+        type: Number,
+        default: 0.0
+    },
+    discountAmount: {
+        type: Number,
+        default: 0.0
+    },
+    couponApplied: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'Coupon'
+    },
+    totalCostPrice: { // The sum of COGS for all items in this order
+        type: Number,
+        default: 0.0
+    },
+    profitMargin: { // Revenue minus Cost
+        type: Number,
+        default: 0.0
+    },
     // --- Shipping & Logistics (Transparency) ---
     shippingAddress: { // The address for this specific order
         address: { type: String, required: true },

@@ -17,6 +17,8 @@ const cartSchema = mongoose.Schema({
             },
             name: { type: String, required: true },
             image: { type: String, required: true },
+            color: { type: String, required: false }, // VARIANT
+            size: { type: String, required: false },  // VARIANT
             // No PRICE HERE (To avoid anomaly if product price changes)
             qty: { 
                 type: Number,
@@ -24,7 +26,16 @@ const cartSchema = mongoose.Schema({
                 default: 1
             }
         }
-    ]
+    ],
+    couponApplied: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'Coupon',
+        default: null
+    },
+    discountAmount: {
+        type: Number,
+        default: 0
+    }
 }, {
     timestamps: true
 });

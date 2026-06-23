@@ -5,7 +5,8 @@ const {
     getProductById,
     createProduct,
     deleteProduct,
-    updateProduct
+    updateProduct,
+    createProductReview
 } = require('../controllers/productController');
 const { protect, admin } = require('../middleware/authMiddleware');
 
@@ -19,5 +20,7 @@ router.route('/:id')
     .delete(protect, admin, deleteProduct) // New
     .put(protect, admin, updateProduct);
 
+router.route('/:id/reviews')
+    .post(protect, createProductReview);
 
 module.exports = router;

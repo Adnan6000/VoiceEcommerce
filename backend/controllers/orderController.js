@@ -3,6 +3,7 @@ const Order = require('../models/Order');
 const OrderItem = require('../models/OrderItem');
 const Cart = require('../models/Cart');
 const Product = require('../models/Product'); // Needed for live price
+const Refund = require('../models/Refund');
 
 // @desc    Create new order from cart
 // @route   POST /api/orders
@@ -195,6 +196,7 @@ const getOrderTrackingById = asyncHandler(async (req, res) => {
     const order = await Order.findById(req.params.id);
     if (order) {
         const items = await OrderItem.find({ order: order._id });
+        const refund = await Refund.findOne({ order: order._id });
         res.json({
             _id: order._id,
             totalPrice: order.totalPrice,
@@ -214,7 +216,17 @@ const getOrderTrackingById = asyncHandler(async (req, res) => {
                 color: item.color,
                 size: item.size,
                 priceAtPurchase: item.priceAtPurchase
-            }))
+            })),
+            refund: refund ? {
+                _id: refund._id,
+                status: refund.status,
+                reason: refund.reason,
+                requestedMethod: refund.requestedMethod,
+                proofImages: refund.proofImages,
+                adminNote: refund.adminNote,
+                requestedAt: refund.requestedAt,
+                resolvedAt: refund.resolvedAt
+            } : null
         });
     } else {
         res.status(404);

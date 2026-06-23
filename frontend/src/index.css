@@ -402,6 +402,8 @@ h6 {
   border-radius: 50%;
   filter: blur(80px);
   opacity: 0.3;
+  z-index: -1;
+  pointer-events: none;
   animation: blobFloat 20s ease-in-out infinite;
 }
 

@@ -63,4 +63,16 @@ router.post('/', protect, admin, upload.single('image'), (req, res) => {
   res.json({ imageUrl });
 });
 
+router.post('/proof', protect, upload.single('image'), (req, res) => {
+  if (!req.file) {
+    return res.status(400).json({ message: 'No image uploaded' });
+  }
+
+  const imageUrl = storageType === 'cloudinary' 
+    ? req.file.path                     
+    : `/${req.file.path.replace(/\\/g, '/')}`;
+
+  res.json({ imageUrl });
+});
+
 module.exports = router;

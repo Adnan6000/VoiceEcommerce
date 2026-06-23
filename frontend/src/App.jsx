@@ -9,6 +9,7 @@ import AdminCoupons from './pages/admin/AdminCoupons';
 import AdminDelivery from './pages/admin/AdminDelivery';
 import AdminCategories from './pages/admin/AdminCategories';
 import AdminRefunds from './pages/admin/AdminRefunds';
+import AdminMarketing from './pages/admin/AdminMarketing';
 import RefundPolicyPublic from './pages/RefundPolicyPublic';
 import React, { useState, useEffect } from 'react';
 import Register from './pages/Register';
@@ -99,6 +100,7 @@ function App() {
         <Route path="delivery" element={<AdminDelivery />} />
         <Route path="categories" element={<AdminCategories />} />
         <Route path="refunds" element={<AdminRefunds />} />
+        <Route path="marketing" element={<AdminMarketing />} />
       </Route>
     </Routes>
   );

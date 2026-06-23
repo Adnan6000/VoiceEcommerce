@@ -3,7 +3,7 @@ import axios from 'axios';
 import {
   ShoppingBag, Star, Sparkles, Zap, ArrowRight, Mic, Eye,
   Search, Heart, Laptop, Shirt, Watch, Home as HomeIcon,
-  Footprints, Gem, Tag, Clock, ChevronRight, Package, Truck
+  Footprints, Gem, Tag, Clock, ChevronRight, Package, Truck, ChevronLeft
 } from 'lucide-react';
 import { useSearchParams, Link, useNavigate } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
@@ -13,7 +13,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 
 /* ─────────────────────────────────────────────────────────
    PRODUCT IMAGE — graceful fallback when src fails
-───────────────────────────────────────────────────────── */
+ ───────────────────────────────────────────────────────── */
 const ProductImage = ({ src, alt, category, className }) => {
   const [failed, setFailed] = useState(false);
 
@@ -30,11 +30,11 @@ const ProductImage = ({ src, alt, category, className }) => {
 
   if (!src || failed) {
     return (
-      <div className={`flex flex-col items-center justify-center bg-gradient-to-br from-slate-800 to-slate-900 ${className}`}>
-        <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-cyan-500/20 to-purple-500/20 border border-white/10 flex items-center justify-center mb-2">
-          <Icon size={28} className="text-cyan-400/60" />
+      <div className={`flex flex-col items-center justify-center bg-gradient-to-br from-[#FFF5F7] to-[#FFF8F0] ${className}`}>
+        <div className="w-14 h-14 rounded-2xl bg-white border border-[#F3C5D0] flex items-center justify-center mb-2 badge text-[#E91E8C]">
+          <Icon size={28} className="text-[#E91E8C]" />
         </div>
-        <p className="text-xs text-white/25 font-medium text-center px-3 line-clamp-2">{alt}</p>
+        <p className="text-xs text-[#7B5C6E]/60 font-semibold text-center px-3 line-clamp-2">{alt}</p>
       </div>
     );
   }
@@ -51,14 +51,14 @@ const ProductImage = ({ src, alt, category, className }) => {
 
 /* ─────────────────────────────────────────────────────────
    STARS — static 5-star rating row
-───────────────────────────────────────────────────────── */
+ ───────────────────────────────────────────────────────── */
 const StarRating = ({ count = 5, size = 11 }) => (
   <div className="flex items-center gap-0.5">
     {Array.from({ length: 5 }, (_, i) => (
       <Star
         key={i}
         size={size}
-        className={i < count ? 'fill-amber-400 text-amber-400' : 'text-white/10'}
+        className={i < count ? 'fill-amber-400 text-amber-400' : 'text-[#7B5C6E]/20'}
       />
     ))}
   </div>
@@ -66,10 +66,10 @@ const StarRating = ({ count = 5, size = 11 }) => (
 
 /* ─────────────────────────────────────────────────────────
    SKELETON CARD
-───────────────────────────────────────────────────────── */
+ ───────────────────────────────────────────────────────── */
 const SkeletonCard = () => (
-  <div className="glass-card overflow-hidden">
-    <div className="skeleton" style={{ height: '220px', borderRadius: '0' }} />
+  <div className="bg-white border border-[#F3C5D0] rounded-[14px] overflow-hidden p-4 shadow-[0_4px_16px_rgba(233,30,99,0.08)]">
+    <div className="skeleton" style={{ height: '210px', borderRadius: '8px' }} />
     <div className="p-4 space-y-3">
       <div className="skeleton h-3 rounded-lg w-3/4" />
       <div className="skeleton h-3 rounded-lg w-1/2" />
@@ -84,7 +84,7 @@ const SkeletonCard = () => (
 
 /* ─────────────────────────────────────────────────────────
    PRODUCT CARD
-───────────────────────────────────────────────────────── */
+ ───────────────────────────────────────────────────────── */
 const ProductCard = ({ product, onAddToCart, index }) => {
   const [wishlisted, setWishlisted] = useState(false);
 
@@ -93,57 +93,81 @@ const ProductCard = ({ product, onAddToCart, index }) => {
     : 0;
   const numReviews = product.reviews ? product.reviews.length : 0;
 
+  const uniqueColors = product.colors && product.colors.length > 0 
+    ? product.colors 
+    : product.variants?.map(v => v.color).filter(Boolean) 
+      ? [...new Set(product.variants.map(v => v.color).filter(Boolean))] 
+      : [];
+
   return (
     <motion.div
       variants={{ hidden: { opacity: 0, y: 24 }, show: { opacity: 1, y: 0, transition: { duration: 0.45, ease: 'easeOut' } } }}
-      className="glass-card overflow-hidden flex flex-col group relative"
+      className="bg-white border border-[#F3C5D0] rounded-[14px] p-4 shadow-[0_4px_16px_rgba(233, 30, 99, 0.08)] flex flex-col group relative hover:scale-[1.02] transition-transform"
     >
       {/* Badges */}
-      {index < 3 && (
-        <span className="badge badge-pink absolute top-3 left-3 z-10">
-          <Zap size={9} /> Trending
+      {product.featured && (
+        <span className="badge absolute top-3 left-3 z-10 bg-[#E91E8C] text-white text-[10px] font-bold px-2 py-0.5 rounded-[12px]">
+          <Zap size={9} className="inline mr-0.5" /> Featured
         </span>
       )}
 
       {/* Wishlist */}
       <button
         onClick={() => setWishlisted(w => !w)}
-        className="absolute top-3 right-3 z-10 w-8 h-8 rounded-full flex items-center justify-center transition-all duration-300 bg-white/90 backdrop-blur-md hover:bg-white shadow-sm"
+        className="absolute top-3 right-3 z-10 w-8 h-8 rounded-full flex items-center justify-center transition-all duration-300 bg-white/95 border border-[#F3C5D0] hover:bg-[#FFF5F7] shadow-sm cursor-pointer"
         aria-label={wishlisted ? 'Remove from wishlist' : 'Add to wishlist'}
       >
-        <Heart size={15} className={wishlisted ? 'fill-pink-500 text-pink-500' : 'text-gray-500'} />
+        <Heart size={15} className={wishlisted ? 'fill-[#E91E8C] text-[#E91E8C]' : 'text-[#7B5C6E]/60'} />
       </button>
 
       {/* Image */}
-      <Link to={`/product/${product._id}`} className="relative block zoom-wrapper bg-white/5 flex items-center justify-center p-4" style={{ height: '210px' }}>
+      <Link to={`/product/${product._id}`} className="relative block zoom-wrapper bg-[#FFF5F7]/30 border border-[#F3C5D0]/30 rounded-lg flex items-center justify-center p-3 h-[210px] overflow-hidden">
         <ProductImage
-          src={product.image}
+          src={product.image || (product.images && product.images[0])}
           alt={product.name}
           category={product.category?.name}
-          className="w-full h-full object-contain zoom-image drop-shadow-2xl"
+          className="w-full h-full object-contain zoom-image"
         />
         {/* Quick-view overlay */}
-        <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300 bg-black/20 backdrop-blur-[2px]">
-          <div className="flex items-center gap-2 px-5 py-2.5 rounded-full text-xs font-bold text-gray-900 bg-white shadow-lg border border-gray-100">
+        <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300 bg-[#E91E8C]/10 backdrop-blur-[1px]">
+          <div className="flex items-center gap-2 px-4 py-2 rounded-full text-xs font-bold text-white bg-[#E91E8C] shadow-lg border border-[#F3C5D0]">
             <Eye size={14} /> Quick View
           </div>
         </div>
       </Link>
 
       {/* Info */}
-      <div className="p-4 flex flex-col flex-grow">
+      <div className="pt-3 flex flex-col flex-grow">
         {/* Name (Title) - bold colored title, minimum 16px */}
         <Link to={`/product/${product._id}`}>
-          <h3 className="text-base font-bold line-clamp-2 leading-snug mb-1.5 transition-colors duration-200 text-[#E91E8C] hover:text-[#C2185B]">
+          <h3 className="text-[16px] font-bold line-clamp-2 leading-snug mb-1 transition-colors duration-200 text-[#E91E8C] hover:text-[#C2185B]">
             {product.name}
           </h3>
         </Link>
 
         {/* Category (Subtitle) - below title, readable, minimum 14px */}
         {product.category?.name && (
-          <span className="text-sm font-medium text-[#7B5C6E] mb-2 block">
+          <span className="text-[14px] font-medium text-[#7B5C6E] mb-1.5 block">
             {product.category.name}
           </span>
+        )}
+
+        {/* Colors swatches */}
+        {uniqueColors.length > 0 && (
+          <div className="flex items-center gap-1.5 mb-2 mt-1">
+            {uniqueColors.map((color, idx) => (
+              <span 
+                key={idx} 
+                className="w-3.5 h-3.5 rounded-full border border-[#F3C5D0] shadow-sm block relative group"
+                style={{ backgroundColor: color.toLowerCase() }}
+                title={color}
+              >
+                <span className="opacity-0 group-hover:opacity-100 transition-opacity bg-[#2D2D2D] text-white text-[8px] font-bold px-1.5 py-0.5 rounded absolute bottom-[125%] left-1/2 -translate-x-1/2 whitespace-nowrap z-20 pointer-events-none">
+                  {color}
+                </span>
+              </span>
+            ))}
+          </div>
         )}
 
         {/* Rating */}
@@ -158,15 +182,22 @@ const ProductCard = ({ product, onAddToCart, index }) => {
           )}
         </div>
 
-        {/* Price */}
-        <div className="mt-auto flex items-center justify-between pt-3 border-t border-white/10">
+        {/* Price & Stock */}
+        <div className="mt-auto flex items-center justify-between pt-2.5 border-t border-[#F3C5D0]/30">
           <div>
-            <p className="font-black text-lg text-[#E91E8C]">Rs. {product.price?.toLocaleString()}</p>
+            {product.isSale && product.salePrice ? (
+              <div className="flex flex-col">
+                <span className="text-xs text-[#7B5C6E] line-through">Rs. {product.originalPrice?.toLocaleString()}</span>
+                <p className="font-extrabold text-[18px] text-[#E91E8C] leading-none">Rs. {product.salePrice?.toLocaleString()}</p>
+              </div>
+            ) : (
+              <p className="font-extrabold text-[18px] text-[#E91E8C]">Rs. {product.price?.toLocaleString()}</p>
+            )}
           </div>
           {product.countInStock > 0 ? (
-            <span className="badge badge-green">{product.countInStock} left</span>
+            <span className="badge px-2 py-0.5 text-[10px] font-semibold text-[#065F46] bg-[#D1FAE5] rounded-[20px]">{product.countInStock} left</span>
           ) : (
-            <span className="badge badge-pink">Sold Out</span>
+            <span className="badge px-2 py-0.5 text-[10px] font-semibold text-[#991B1B] bg-[#FEE2E2] rounded-[20px]">Sold Out</span>
           )}
         </div>
 
@@ -175,7 +206,7 @@ const ProductCard = ({ product, onAddToCart, index }) => {
           whileTap={{ scale: 0.96 }}
           onClick={() => onAddToCart(product)}
           disabled={product.countInStock <= 0}
-          className="btn-primary w-full mt-3 text-sm py-2.5 flex items-center justify-center gap-2"
+          className="btn-primary w-full mt-3 text-sm py-2.5 flex items-center justify-center gap-2 cursor-pointer"
           style={{ borderRadius: '10px', opacity: product.countInStock > 0 ? 1 : 0.5, cursor: product.countInStock > 0 ? 'pointer' : 'not-allowed' }}
         >
           <ShoppingBag size={15} /> {product.countInStock > 0 ? 'Add to Cart' : 'Out of Stock'}
@@ -186,20 +217,8 @@ const ProductCard = ({ product, onAddToCart, index }) => {
 };
 
 /* ─────────────────────────────────────────────────────────
-   CATEGORY CARD
-───────────────────────────────────────────────────────── */
-const CATEGORIES = [
-  { label: 'Electronics', icon: Laptop, color: '#06b6d4', bg: 'rgba(6,182,212,0.12)', search: 'Electronics' },
-  { label: 'Fashion', icon: Shirt, color: '#a78bfa', bg: 'rgba(167,139,250,0.12)', search: 'Fashion' },
-  { label: 'Sneakers', icon: Footprints, color: '#ec4899', bg: 'rgba(236,72,153,0.12)', search: 'Sneakers' },
-  { label: 'Accessories', icon: Watch, color: '#06ffa5', bg: 'rgba(6,255,165,0.12)', search: 'Accessories' },
-  { label: 'Home & Living', icon: HomeIcon, color: '#f59e0b', bg: 'rgba(245,158,11,0.12)', search: 'Home' },
-  { label: 'Jewelry', icon: Gem, color: '#f472b6', bg: 'rgba(244,114,182,0.12)', search: 'Jewelry' },
-];
-
-/* ─────────────────────────────────────────────────────────
    COUNTDOWN TIMER
-───────────────────────────────────────────────────────── */
+ ───────────────────────────────────────────────────────── */
 const useCountdown = (hours = 23, mins = 59, secs = 59) => {
   const [time, setTime] = useState({ h: hours, m: mins, s: secs });
   useEffect(() => {
@@ -220,16 +239,13 @@ const useCountdown = (hours = 23, mins = 59, secs = 59) => {
 
 const TimeBlock = ({ value, label }) => (
   <div className="flex flex-col items-center">
-    <div className="text-2xl font-black font-mono text-cyan-400">
+    <div className="text-2xl font-black font-mono text-[#E91E8C]">
       {String(value).padStart(2, '0')}
     </div>
-    <div className="text-[9px] uppercase tracking-widest text-white/30">{label}</div>
+    <div className="text-[9px] uppercase tracking-widest text-[#7B5C6E]">{label}</div>
   </div>
 );
 
-/* ─────────────────────────────────────────────────────────
-   HOME PAGE
-───────────────────────────────────────────────────────── */
 const STARS = Array.from({ length: 80 }, (_, i) => ({
   id: i,
   top: `${Math.random() * 100}%`,
@@ -241,6 +257,9 @@ const STARS = Array.from({ length: 80 }, (_, i) => ({
 
 const Home = () => {
   const [products, setProducts] = useState([]);
+  const [categories, setCategories] = useState([]);
+  const [banners, setBanners] = useState([]);
+  const [currentSlide, setCurrentSlide] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [searchParams] = useSearchParams();
@@ -254,21 +273,45 @@ const Home = () => {
   const maxPrice = searchParams.get('maxPrice') || '';
 
   useEffect(() => {
-    const fetch = async () => {
+    const fetchHomeData = async () => {
       try {
-        const { data } = await axios.get(`${import.meta.env.VITE_BACKEND_URL}/api/products`);
-        setProducts(data);
-      } catch { setError(true); }
-      finally { setLoading(false); }
+        const [prodRes, catRes, banRes] = await Promise.all([
+          axios.get(`${import.meta.env.VITE_BACKEND_URL}/api/products`),
+          axios.get(`${import.meta.env.VITE_BACKEND_URL}/api/categories`),
+          axios.get(`${import.meta.env.VITE_BACKEND_URL}/api/marketing/banners`)
+        ]);
+        setProducts(prodRes.data);
+        setCategories(catRes.data);
+        setBanners(banRes.data);
+      } catch (err) { 
+        setError(true); 
+      } finally { 
+        setLoading(false); 
+      }
     };
-    fetch();
+    fetchHomeData();
   }, []);
+
+  // Autoplay Slider interval
+  useEffect(() => {
+    if (banners.length === 0) return;
+    const interval = setInterval(() => {
+      setCurrentSlide(prev => (prev + 1) % banners.length);
+    }, 5000);
+    return () => clearInterval(interval);
+  }, [banners]);
 
   const filteredProducts = products.filter(p => {
     if (keyword && !p.name?.toLowerCase().includes(keyword.toLowerCase()) &&
       !(p.category?.name?.toLowerCase().includes(keyword.toLowerCase()))) return false;
     if (filterCategory && !p.category?.name?.toLowerCase().includes(filterCategory.toLowerCase())) return false;
-    if (filterColor && p.colors?.length && !p.colors.some(c => c.toLowerCase() === filterColor.toLowerCase())) return false;
+    
+    // Check colors in variants as well as colors array
+    const colorList = p.colors && p.colors.length > 0 
+      ? p.colors 
+      : p.variants?.map(v => v.color).filter(Boolean) || [];
+      
+    if (filterColor && colorList.length && !colorList.some(c => c.toLowerCase() === filterColor.toLowerCase())) return false;
     if (maxPrice && p.price > Number(maxPrice)) return false;
     return true;
   });
@@ -287,10 +330,6 @@ const Home = () => {
     recognition.lang = 'en-US';
     recognition.interimResults = false;
     recognition.maxAlternatives = 1;
-
-    recognition.onstart = () => {
-      // Visual feedback - you can add a state for this if needed
-    };
 
     recognition.onresult = async (event) => {
       const transcript = event.results[0][0].transcript;
@@ -325,10 +364,6 @@ const Home = () => {
       }
     };
 
-    recognition.onerror = (event) => {
-      console.error("Speech recognition error", event.error);
-    };
-
     recognition.start();
   };
 
@@ -344,12 +379,12 @@ const Home = () => {
   /* ── Error ─── */
   if (error) return (
     <div className="flex flex-col items-center justify-center flex-grow px-4">
-      <div className="glass-card p-12 text-center max-w-md">
-        <div className="w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-6 bg-red-500/10 border border-red-500/20">
-          <Zap size={32} className="text-red-400" />
+      <div className="bg-white border border-[#F3C5D0] p-12 text-center max-w-md rounded-2xl shadow-xl">
+        <div className="w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-6 bg-red-100 border border-red-200">
+          <Zap size={32} className="text-[#E91E8C]" />
         </div>
-        <h2 className="text-2xl font-bold mb-3 text-white">Connection Lost</h2>
-        <p className="text-white/40">Could not connect to the server. Please check your connection and try again.</p>
+        <h2 className="text-2xl font-bold mb-3 text-[#2D2D2D]">Connection Lost</h2>
+        <p className="text-[#7B5C6E] text-sm">Could not connect to the server. Please check your connection and try again.</p>
       </div>
     </div>
   );
@@ -361,139 +396,159 @@ const Home = () => {
       <SEO title="Home — VocoMart" description="Pakistan's first voice e-commerce." keywords="voice shopping, ecommerce" />
 
       {/* ══════════════════════════════════════
-          HERO
+          HERO BANNER / HERO SLIDER (Autoplaying)
       ══════════════════════════════════════ */}
       {!isSearching && (
-        <section className="relative overflow-hidden mb-12" style={{ minHeight: '580px' }}>
-          {/* Animated background */}
-          <div className="absolute inset-0 bg-gradient-to-br from-[#FFF5F7] via-[#FFF8F0] to-[#FDF0F4]">
-            <div className="hero-blob blob-1" />
-            <div className="hero-blob blob-2" />
-            <div className="hero-blob blob-3" />
-
-            {/* Starfield */}
-            {STARS.map(s => (
-              <div key={s.id} className="star" style={{
-                top: s.top, left: s.left,
-                width: s.size, height: s.size,
-                '--dur': s.dur, '--delay': s.delay,
-              }} />
-            ))}
-
-            {/* Grid overlay */}
-            <div className="absolute inset-0 bg-grid opacity-20" />
-
-            {/* Bottom fade */}
-            <div className="absolute bottom-0 left-0 right-0 h-40 bg-gradient-to-t from-[#FFF5F7] to-transparent" />
-          </div>
-
-          {/* Content */}
-          <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 pb-20 flex flex-col justify-center" style={{ minHeight: '580px' }}>
-            <div className="max-w-3xl">
-              {/* Badge */}
-              <motion.div
-                initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}
-                className="inline-flex items-center gap-2 bg-[#E91E8C]/10 border border-[#E91E8C]/20 backdrop-blur-sm rounded-full py-2 px-5 mb-8"
-              >
-                <Sparkles size={14} className="text-[#E91E8C] animate-pulse" />
-                <span className="text-xs font-bold text-[#E91E8C] tracking-wider">AI-POWERED VOICE COMMERCE</span>
-              </motion.div>
-
-              {/* Headline */}
-              <motion.h1
-                initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15, duration: 0.7 }}
-                className="text-6xl md:text-7xl lg:text-8xl font-black leading-[0.9] mb-6 tracking-tight"
-              >
-                <span className="text-[#2D2D2D]">Just</span>{' '}
-                <span className="text-[#E91E8C]">Say</span>{' '}
-                <span className="text-[#B07CC6]">It.</span>
-                <br />
-                <span className="grad-text">We'll Find It.</span>
-              </motion.h1>
-
-              {/* Subtext */}
-              <motion.p
-                initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3, duration: 0.6 }}
-                className="text-lg md:text-xl mb-10 max-w-2xl leading-relaxed text-[#7B5C6E]"
-              >
-                Experience the future of shopping with{' '}
-                <span className="text-[#E91E8C] font-semibold">our AI Voice Assistant</span>.
-                Use your voice to search, navigate, and order —
-                or type like any normal store.
-              </motion.p>
-
-              {/* CTAs */}
-              <motion.div
-                initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.45, duration: 0.6 }}
-                className="flex flex-wrap gap-4"
-              >
-                <Link to="/?search=" className="btn-primary px-8 py-4 text-sm inline-flex items-center gap-2">
-                  Explore Collection <ArrowRight size={18} />
-                </Link>
-                <button
-                  onClick={startVoiceSearch}
-                  className="btn-secondary px-8 py-4 text-sm inline-flex items-center gap-2"
+        <section className="relative overflow-hidden mb-12" style={{ minHeight: '520px' }}>
+          {banners.length > 0 ? (
+            /* Dynamic Slider */
+            <div className="relative w-full h-[520px] overflow-hidden bg-slate-50 border-b border-[#F3C5D0]">
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={currentSlide}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.8 }}
+                  className="absolute inset-0 w-full h-full flex flex-col md:flex-row items-center"
                 >
-                  <Mic size={18} className="text-[#E91E8C]" /> Try Voice Search
-                </button>
-              </motion.div>
+                  {/* Image Background or Half-screen banner image */}
+                  <div className="absolute inset-0 w-full h-full">
+                    <img 
+                      src={banners[currentSlide].imageUrl} 
+                      alt={banners[currentSlide].title} 
+                      className="w-full h-full object-cover opacity-80"
+                      onError={(e) => { e.target.src = 'https://images.unsplash.com/photo-1483985988355-763728e1935b?w=1600'; }}
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-r from-white via-white/80 to-transparent" />
+                  </div>
 
-              {/* Stats strip */}
-              <motion.div
-                initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.6, duration: 0.6 }}
-                className="flex flex-wrap gap-8 mt-16 pt-8 border-t border-[#F3C5D0]"
-              >
-                {[
-                  { icon: Package, label: 'Products', value: `${products.length}+` },
-                  { icon: Zap, label: 'AI Accuracy', value: '98%' },
-                  { icon: Mic, label: 'Voice Commands', value: '50+' },
-                  { icon: Truck, label: 'Free Shipping', value: 'Always' },
-                ].map(({ icon: Icon, label, value }) => (
-                  <div key={label} className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#E91E8C]/15 to-[#C9A7D4]/15 border border-[#E91E8C]/20 flex items-center justify-center">
-                      <Icon size={16} className="text-[#E91E8C]" />
-                    </div>
-                    <div>
-                      <div className="text-xl font-black text-[#2D2D2D]">{value}</div>
-                      <div className="text-[10px] uppercase tracking-wider text-[#7B5C6E]/60">{label}</div>
+                  {/* Content Overlay */}
+                  <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
+                    <div className="max-w-xl text-left space-y-4">
+                      <span className="badge bg-[#E91E8C] text-white text-[10px] font-bold px-3 py-1 rounded-[20px] tracking-widest uppercase">
+                        Featured Promotion
+                      </span>
+                      <h1 className="text-4xl md:text-5xl lg:text-6xl font-black text-[#2D2D2D] leading-tight">
+                        {banners[currentSlide].title}
+                      </h1>
+                      <p className="text-md md:text-lg text-[#7B5C6E] font-semibold leading-relaxed">
+                        {banners[currentSlide].subtitle}
+                      </p>
+                      <div className="pt-4 flex gap-3">
+                        <Link 
+                          to={banners[currentSlide].ctaLink || '/?search='} 
+                          className="btn-primary px-8 py-3.5 text-sm flex items-center gap-2 shadow-lg"
+                        >
+                          {banners[currentSlide].ctaText || 'Shop Now'} <ArrowRight size={16} />
+                        </Link>
+                        <button
+                          onClick={startVoiceSearch}
+                          className="btn-secondary px-6 py-3.5 text-sm flex items-center gap-2 border border-[#F3C5D0]"
+                        >
+                          <Mic size={16} className="text-[#E91E8C]" /> Try Voice Search
+                        </button>
+                      </div>
                     </div>
                   </div>
+                </motion.div>
+              </AnimatePresence>
+
+              {/* Slider Dots */}
+              <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-20 flex gap-2">
+                {banners.map((_, idx) => (
+                  <button
+                    key={idx}
+                    onClick={() => setCurrentSlide(idx)}
+                    className={`w-3 h-3 rounded-full cursor-pointer transition-all ${currentSlide === idx ? 'bg-[#E91E8C] w-6' : 'bg-[#7B5C6E]/30'}`}
+                  />
                 ))}
-              </motion.div>
+              </div>
             </div>
-          </div>
+          ) : (
+            /* Fallback Hero Banner */
+            <div className="relative w-full h-[520px] bg-gradient-to-br from-[#FFF5F7] via-[#FFF8F0] to-[#FDF0F4] flex items-center border-b border-[#F3C5D0]">
+              <div className="hero-blob blob-1" />
+              <div className="hero-blob blob-2" />
+              <div className="hero-blob blob-3" />
+              <div className="absolute inset-0 bg-grid opacity-20" />
+              <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full text-left">
+                <div className="max-w-2xl space-y-6">
+                  <div className="inline-flex items-center gap-2 bg-[#E91E8C]/10 border border-[#E91E8C]/20 rounded-full py-1.5 px-4">
+                    <Sparkles size={14} className="text-[#E91E8C]" />
+                    <span className="text-[10px] font-bold text-[#E91E8C] tracking-wider uppercase">AI Voice Shop</span>
+                  </div>
+                  <h1 className="text-5xl md:text-6xl font-black text-[#2D2D2D] leading-[0.95]">
+                    Just <span className="text-[#E91E8C]">Say</span> It.<br />We'll Find It.
+                  </h1>
+                  <p className="text-md md:text-lg text-[#7B5C6E] leading-relaxed max-w-lg">
+                    Experience dynamic multilingual voice commerce. Shop simply by speaking in English or Roman Urdu!
+                  </p>
+                  <div className="flex gap-3">
+                    <Link to="/?search=" className="btn-primary px-8 py-3.5 text-sm flex items-center gap-2">
+                      Explore Catalog <ArrowRight size={16} />
+                    </Link>
+                    <button onClick={startVoiceSearch} className="btn-secondary px-6 py-3.5 text-sm flex items-center gap-2 border border-[#F3C5D0]">
+                      <Mic size={16} className="text-[#E91E8C]" /> Voice Search
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
         </section>
       )}
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 
         {/* ══════════════════════════════════════
-            CATEGORIES
+            DYNAMIC CATEGORY STRIP (Scrollable)
         ══════════════════════════════════════ */}
-        {!isSearching && (
+        {!isSearching && categories.length > 0 && (
           <section className="mb-12">
-            <div className="flex items-end justify-between mb-8">
-              <div>
-                <h2 className="text-2xl md:text-3xl font-black text-white">
-                  Shop by <span className="grad-text">Category</span>
-                </h2>
-                <p className="text-sm mt-1 text-white/40">Curated collections just for you</p>
-              </div>
+            <div className="mb-6">
+              <h2 className="text-2xl md:text-3xl font-black text-[#2D2D2D]">
+                Shop by <span className="text-[#E91E8C]">Category</span>
+              </h2>
+              <p className="text-sm mt-1 text-[#7B5C6E] font-medium">Curated collections just for you</p>
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
-              {CATEGORIES.map(({ label, icon: Icon, color, bg, search }) => (
-                <Link
-                  key={label}
-                  to={`/?search=${search}`}
-                  className="glass-card flex flex-col items-center gap-4 py-8 px-4 text-center group"
-                >
-                  <div className="w-14 h-14 rounded-3xl flex items-center justify-center transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-3"
-                    style={{ background: bg, color: color }}>
-                    <Icon size={24} />
-                  </div>
-                  <span className="text-sm font-semibold text-white">{label}</span>
-                </Link>
-              ))}
+            
+            {/* Horizontal Scrollable Category Strip */}
+            <div className="flex gap-4 overflow-x-auto pb-4 pt-2 whitespace-nowrap scrollbar-thin scrollbar-thumb-[#E91E8C] scrollbar-track-[#FFF5F7]">
+              {categories.map((cat) => {
+                const initial = cat.name?.charAt(0).toUpperCase() || 'C';
+                return (
+                  <Link
+                    key={cat._id}
+                    to={`/?category=${cat.name}`}
+                    className="flex flex-col items-center gap-3 p-3 bg-white border border-[#F3C5D0] rounded-[16px] shadow-[0_4px_12px_rgba(233,30,99,0.04)] hover:border-[#E91E8C] transition-all hover:scale-[1.05] min-w-[110px] cursor-pointer group"
+                  >
+                    {/* Category Image or Initial Fallback */}
+                    {cat.image ? (
+                      <div className="w-14 h-14 rounded-full overflow-hidden border border-[#F3C5D0] relative flex items-center justify-center">
+                        <img 
+                          src={cat.image} 
+                          alt={cat.name} 
+                          className="w-full h-full object-cover" 
+                          onError={(e) => { e.target.style.display = 'none'; e.target.nextSibling.style.display = 'flex'; }}
+                        />
+                        <div 
+                          className="w-full h-full bg-[#FFF5F7] flex items-center justify-center text-[#E91E8C] text-xl font-black"
+                          style={{ display: 'none' }}
+                        >
+                          {initial}
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="w-14 h-14 rounded-full bg-[#FFF5F7] border border-[#F3C5D0] flex items-center justify-center text-[#E91E8C] text-xl font-black">
+                        {initial}
+                      </div>
+                    )}
+
+                    <span className="text-xs font-extrabold text-[#2D2D2D] whitespace-normal text-center w-24 leading-tight group-hover:text-[#E91E8C] transition-colors">{cat.name}</span>
+                  </Link>
+                );
+              })}
             </div>
           </section>
         )}
@@ -504,39 +559,36 @@ const Home = () => {
         {!isSearching && (
           <section className="mb-12">
             <div
-              className="rounded-2xl overflow-hidden relative p-6 md:p-8 flex flex-col md:flex-row items-center justify-between gap-6"
-              style={{
-                background: 'linear-gradient(135deg, rgba(168,85,247,0.2) 0%, rgba(6,182,212,0.15) 100%)',
-                border: '1px solid rgba(168,85,247,0.3)',
-              }}
+              className="rounded-2xl overflow-hidden relative p-6 md:p-8 flex flex-col md:flex-row items-center justify-between gap-6 bg-white border border-[#F3C5D0] shadow-[0_4px_16px_rgba(233,30,99,0.08)]"
             >
               {/* Decorative blob */}
-              <div className="absolute right-0 top-0 w-64 h-64 opacity-20 pointer-events-none"
-                style={{ background: 'radial-gradient(circle, #a855f7 0%, transparent 70%)' }} />
+              <div className="absolute right-0 top-0 w-64 h-64 opacity-10 pointer-events-none bg-radial from-[#E91E8C] to-transparent rounded-full" />
 
               <div className="relative z-10">
-                <span className="badge badge-pink mb-3"><Tag size={9} /> Limited Time Deal</span>
-                <h3 className="text-2xl md:text-3xl font-black mb-2 text-white">
-                  Flash Sale — Up to <span className="grad-text-hero">40% OFF</span>
+                <span className="badge bg-[#E91E8C] text-white text-[10px] font-bold px-2 py-0.5 rounded-[12px] mb-3 inline-block">
+                  <Tag size={9} className="inline mr-0.5" /> Limited Time Deal
+                </span>
+                <h3 className="text-2xl md:text-3xl font-black mb-2 text-[#2D2D2D]">
+                  Flash Sale — Up to <span className="text-[#E91E8C]">40% OFF</span>
                 </h3>
-                <p className="text-sm text-white/40">
-                  Shop electronics, fashion & accessories before the offer ends
+                <p className="text-sm text-[#7B5C6E] font-semibold">
+                  Shop beautiful apparel, accessories & lifestyle selections before the offer ends
                 </p>
               </div>
 
-              <div className="relative z-10 flex flex-col items-center gap-4">
+              <div className="relative z-10 flex flex-col items-center gap-3">
                 <div className="flex items-center gap-3">
-                  <Clock size={16} className="text-cyan-400" />
-                  <span className="text-sm font-semibold text-white/60">Ends in</span>
+                  <Clock size={16} className="text-[#E91E8C]" />
+                  <span className="text-sm font-bold text-[#7B5C6E]">Ends in</span>
                 </div>
                 <div className="flex items-center gap-3">
                   <TimeBlock value={countdown.h} label="hrs" />
-                  <span className="text-2xl font-black text-purple-400">:</span>
+                  <span className="text-2xl font-black text-[#E91E8C]">:</span>
                   <TimeBlock value={countdown.m} label="min" />
-                  <span className="text-2xl font-black text-purple-400">:</span>
+                  <span className="text-2xl font-black text-[#E91E8C]">:</span>
                   <TimeBlock value={countdown.s} label="sec" />
                 </div>
-                <Link to="/?search=" className="btn-accent px-6 py-2.5 text-sm flex items-center gap-2">
+                <Link to="/?search=" className="btn-accent px-6 py-2.5 text-xs flex items-center gap-2 cursor-pointer font-bold mt-2">
                   Shop Now <ArrowRight size={14} />
                 </Link>
               </div>
@@ -548,21 +600,21 @@ const Home = () => {
             PRODUCT SECTION
         ══════════════════════════════════════ */}
         <section className="pb-16">
-          <div className="flex items-end justify-between mb-8">
+          <div className="flex items-end justify-between mb-8 border-b border-[#F3C5D0]/40 pb-4">
             <div>
-              <h2 className="text-2xl md:text-3xl font-black text-white">
+              <h2 className="text-2xl md:text-3xl font-black text-[#2D2D2D]">
                 {isSearching ? (
-                  <>Search Results <span className="grad-text">{keyword || filterCategory || filterColor}</span></>
+                  <>Search Results <span className="text-[#E91E8C]">"{keyword || filterCategory || filterColor}"</span></>
                 ) : (
-                  <>Trending <span className="grad-text">Now</span></>
+                  <>Trending <span className="text-[#E91E8C]">Now</span></>
                 )}
               </h2>
-              <p className="text-sm mt-1 text-white/40">
-                {isSearching ? `${filteredProducts.length} results found` : 'Curated picks just for you'}
+              <p className="text-sm mt-1 text-[#7B5C6E] font-semibold">
+                {isSearching ? `${filteredProducts.length} items found matching criteria` : 'Curated premium picks for your lifestyle'}
               </p>
             </div>
             {!isSearching && (
-              <Link to="/?search=" className="btn-ghost text-xs px-4 py-2.5 hidden sm:flex items-center gap-1">
+              <Link to="/?search=" className="btn-ghost text-xs px-4 py-2.5 hidden sm:flex items-center gap-1 cursor-pointer">
                 View All <ChevronRight size={14} />
               </Link>
             )}
@@ -576,12 +628,12 @@ const Home = () => {
             className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6"
           >
             {filteredProducts.length === 0 ? (
-              <div className="col-span-full glass-card p-16 text-center">
-                <div className="w-20 h-20 rounded-2xl flex items-center justify-center mx-auto mb-6 bg-purple-500/10">
-                  <Search size={36} className="text-purple-400" />
+              <div className="col-span-full bg-white border border-[#F3C5D0] rounded-[20px] p-16 text-center shadow-[0_4px_16px_rgba(233,30,99,0.08)]">
+                <div className="w-20 h-20 rounded-2xl flex items-center justify-center mx-auto mb-6 bg-[#FFF5F7] border border-[#F3C5D0]">
+                  <Search size={36} className="text-[#E91E8C]" />
                 </div>
-                <h3 className="text-xl font-bold mb-2 text-white">No products found</h3>
-                <p className="text-white/40">Try a different search term or browse our categories.</p>
+                <h3 className="text-xl font-bold mb-2 text-[#2D2D2D]">No products found</h3>
+                <p className="text-[#7B5C6E] text-sm">Try a different search term, voice search command, or filter categories.</p>
               </div>
             ) : (
               filteredProducts.map((product, i) => (
@@ -600,7 +652,5 @@ const Home = () => {
     </div>
   );
 };
-
-
 
 export default Home;

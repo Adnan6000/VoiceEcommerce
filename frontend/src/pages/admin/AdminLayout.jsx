@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
     LayoutDashboard, Package, ShoppingCart, Users, TrendingUp,
     Tags, Truck, Menu, X, Zap, ChevronRight, LogOut, Bell,
-    Settings, Home, Search, Command, Folder, RotateCcw
+    Settings, Home, Search, Command, Folder, RotateCcw, Sparkles
 } from 'lucide-react';
 import { io } from 'socket.io-client';
 
@@ -66,6 +66,7 @@ const AdminLayout = () => {
         { path: '/admin/suppliers', icon: Command, label: 'Suppliers' },
         { path: '/admin/categories', icon: Folder, label: 'Categories' },
         { path: '/admin/refunds', icon: RotateCcw, label: 'Refunds' },
+        { path: '/admin/marketing', icon: Sparkles, label: 'Marketing' },
     ];
 
     const isActive = (path, exact) => {

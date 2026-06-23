@@ -12,6 +12,7 @@ const AdminProducts = () => {
     const [loading, setLoading] = useState(true);
     const [searchTerm, setSearchTerm] = useState('');
     const [filterCategory, setFilterCategory] = useState('all');
+    const [filterStock, setFilterStock] = useState('all');
     const navigate = useNavigate();
 
     useEffect(() => {
@@ -47,7 +48,17 @@ const AdminProducts = () => {
     const filteredProducts = products.filter(product => {
         const matchesSearch = product.name?.toLowerCase().includes(searchTerm.toLowerCase());
         const matchesCategory = filterCategory === 'all' || product.category?.name === filterCategory;
-        return matchesSearch && matchesCategory;
+        
+        let matchesStock = true;
+        if (filterStock === 'in') {
+            matchesStock = product.countInStock > 10;
+        } else if (filterStock === 'low') {
+            matchesStock = product.countInStock > 0 && product.countInStock <= 10;
+        } else if (filterStock === 'out') {
+            matchesStock = product.countInStock === 0;
+        }
+        
+        return matchesSearch && matchesCategory && matchesStock;
     });
 
     const categories = [...new Set(products.map(p => p.category?.name).filter(Boolean))];
@@ -58,18 +69,18 @@ const AdminProducts = () => {
             <motion.div
                 initial={{ opacity: 0, y: -20 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#F3C5D0] pb-6"
             >
                 <div>
-                    <h1 className="text-3xl font-black text-white flex items-center gap-3">
-                        <Package size={28} className="text-amber-400" />
-                        Products
+                    <h1 className="text-3xl font-black text-[#2D2D2D] flex items-center gap-3">
+                        <Package size={28} className="text-[#E91E8C]" />
+                        Products Inventory
                     </h1>
-                    <p className="text-white/30 mt-1">{products.length} total products</p>
+                    <p className="text-[#7B5C6E] mt-1 font-medium">{filteredProducts.length} total products filtered</p>
                 </div>
                 <Link
                     to="/admin/add-product"
-                    className="btn-primary px-6 py-3 text-sm font-bold flex items-center gap-2"
+                    className="btn-primary px-6 py-3 text-sm font-bold flex items-center gap-2 cursor-pointer"
                 >
                     <Plus size={18} /> Add Product
                 </Link>
@@ -80,29 +91,41 @@ const AdminProducts = () => {
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.1 }}
-                className="glass-card p-4"
+                className="bg-white border border-[#F3C5D0] rounded-[14px] p-4 shadow-[0_4px_16px_rgba(233,30,99,0.08)]"
             >
-                <div className="flex flex-col sm:flex-row gap-4">
+                <div className="flex flex-col md:flex-row gap-4">
                     <div className="relative flex-1">
-                        <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-white/20" />
+                        <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#7B5C6E]/40" />
                         <input
                             type="text"
-                            placeholder="Search products..."
+                            placeholder="Search products by name..."
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
                             className="input-dark pl-10 text-sm"
                         />
                     </div>
-                    <select
-                        value={filterCategory}
-                        onChange={(e) => setFilterCategory(e.target.value)}
-                        className="input-dark text-sm w-full sm:w-48"
-                    >
-                        <option value="all">All Categories</option>
-                        {categories.map(cat => (
-                            <option key={cat} value={cat}>{cat}</option>
-                        ))}
-                    </select>
+                    <div className="flex flex-col sm:flex-row gap-3">
+                        <select
+                            value={filterCategory}
+                            onChange={(e) => setFilterCategory(e.target.value)}
+                            className="input-dark text-sm w-full sm:w-48 cursor-pointer"
+                        >
+                            <option value="all">All Categories</option>
+                            {categories.map(cat => (
+                                <option key={cat} value={cat}>{cat}</option>
+                            ))}
+                        </select>
+                        <select
+                            value={filterStock}
+                            onChange={(e) => setFilterStock(e.target.value)}
+                            className="input-dark text-sm w-full sm:w-48 cursor-pointer"
+                        >
+                            <option value="all">All Stock Levels</option>
+                            <option value="in">In Stock (&gt;10)</option>
+                            <option value="low">Low Stock (1-10)</option>
+                            <option value="out">Out of Stock</option>
+                        </select>
+                    </div>
                 </div>
             </motion.div>
 
@@ -111,31 +134,31 @@ const AdminProducts = () => {
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.2 }}
-                className="glass-card overflow-hidden"
+                className="bg-white border border-[#F3C5D0] rounded-[14px] overflow-hidden shadow-[0_4px_16px_rgba(233,30,99,0.08)]"
             >
                 {loading ? (
                     <div className="flex items-center justify-center h-64">
-                        <Loader2 size={32} className="animate-spin text-amber-400" />
+                        <Loader2 size={32} className="animate-spin text-[#E91E8C]" />
                     </div>
                 ) : filteredProducts.length === 0 ? (
                     <div className="text-center py-16">
-                        <Package size={48} className="text-white/10 mx-auto mb-4" />
-                        <h3 className="text-lg font-bold text-white/40">No products found</h3>
-                        <p className="text-white/20 text-sm mt-2">Try adjusting your search or filters</p>
+                        <Package size={48} className="text-[#7B5C6E]/30 mx-auto mb-4" />
+                        <h3 className="text-lg font-bold text-[#7B5C6E]">No products found</h3>
+                        <p className="text-[#7B5C6E]/60 text-sm mt-1">Try adjusting your search or filters</p>
                     </div>
                 ) : (
                     <div className="overflow-x-auto">
                         <table className="w-full">
                             <thead>
-                                <tr className="border-b border-white/5">
-                                    <th className="text-left p-4 text-xs font-bold text-white/30 uppercase tracking-wider">Product</th>
-                                    <th className="text-left p-4 text-xs font-bold text-white/30 uppercase tracking-wider">Category</th>
-                                    <th className="text-left p-4 text-xs font-bold text-white/30 uppercase tracking-wider">Price</th>
-                                    <th className="text-left p-4 text-xs font-bold text-white/30 uppercase tracking-wider">Stock</th>
-                                    <th className="text-right p-4 text-xs font-bold text-white/30 uppercase tracking-wider">Actions</th>
+                                <tr className="border-b border-[#F3C5D0]/60 bg-[#FFF5F7]">
+                                    <th className="text-left p-4 text-xs font-bold text-[#7B5C6E] uppercase tracking-wider">Product</th>
+                                    <th className="text-left p-4 text-xs font-bold text-[#7B5C6E] uppercase tracking-wider">Category</th>
+                                    <th className="text-left p-4 text-xs font-bold text-[#7B5C6E] uppercase tracking-wider">Price</th>
+                                    <th className="text-left p-4 text-xs font-bold text-[#7B5C6E] uppercase tracking-wider">Stock</th>
+                                    <th className="text-right p-4 text-xs font-bold text-[#7B5C6E] uppercase tracking-wider">Actions</th>
                                 </tr>
                             </thead>
-                            <tbody>
+                            <tbody className="divide-y divide-[#F3C5D0]/40">
                                 <AnimatePresence>
                                     {filteredProducts.map((product, index) => (
                                         <motion.tr
@@ -144,37 +167,46 @@ const AdminProducts = () => {
                                             animate={{ opacity: 1, y: 0 }}
                                             exit={{ opacity: 0, x: -20 }}
                                             transition={{ delay: index * 0.03 }}
-                                            className="border-b border-white/5 hover:bg-white/5 transition-colors"
+                                            className="hover:bg-[#FFF5F7]/30 transition-colors"
                                         >
                                             <td className="p-4">
                                                 <div className="flex items-center gap-3">
-                                                    <div className="w-10 h-10 rounded-lg bg-white/5 flex items-center justify-center overflow-hidden">
-                                                        {product.image ? (
-                                                            <img src={product.image} alt={product.name} className="w-full h-full object-cover" />
+                                                    <div className="w-10 h-10 rounded-lg bg-[#FFF5F7] border border-[#F3C5D0] flex items-center justify-center overflow-hidden">
+                                                        {product.image || (product.images && product.images[0]) ? (
+                                                            <img src={product.image || product.images[0]} alt={product.name} className="w-full h-full object-cover" />
                                                         ) : (
-                                                            <Package size={18} className="text-white/20" />
+                                                            <Package size={18} className="text-[#7B5C6E]/30" />
                                                         )}
                                                     </div>
-                                                    <span className="text-sm font-semibold text-white">{product.name}</span>
+                                                    <span className="text-sm font-bold text-[#2D2D2D]">{product.name}</span>
                                                 </div>
                                             </td>
                                             <td className="p-4">
-                                                <span className="text-xs bg-white/5 text-white/40 px-2 py-1 rounded-md">
+                                                <span className="text-xs bg-[#FFF5F7] border border-[#F3C5D0]/60 text-[#7B5C6E] px-2 py-0.5 rounded-[12px] font-semibold">
                                                     {product.category?.name || 'N/A'}
                                                 </span>
                                             </td>
                                             <td className="p-4">
-                                                <span className="text-sm font-bold text-amber-400">
+                                                <span className="text-sm font-extrabold text-[#E91E8C]">
                                                     Rs. {product.price?.toLocaleString()}
                                                 </span>
                                             </td>
                                             <td className="p-4">
-                                                <span className={`text-xs font-bold px-2 py-1 rounded-md ${product.countInStock > 10
-                                                        ? 'bg-green-400/10 text-green-400'
-                                                        : product.countInStock > 0
-                                                            ? 'bg-yellow-400/10 text-yellow-400'
-                                                            : 'bg-red-400/10 text-red-400'
-                                                    }`}>
+                                                <span 
+                                                    className="badge px-2.5 py-1 text-[11px] font-semibold rounded-[20px]"
+                                                    style={{
+                                                        backgroundColor: product.countInStock > 10
+                                                            ? '#D1FAE5'
+                                                            : product.countInStock > 0
+                                                                ? '#FEF3C7'
+                                                                : '#FEE2E2',
+                                                        color: product.countInStock > 10
+                                                            ? '#065F46'
+                                                            : product.countInStock > 0
+                                                                ? '#D97706'
+                                                                : '#991B1B'
+                                                    }}
+                                                >
                                                     {product.countInStock || 0} in stock
                                                 </span>
                                             </td>
@@ -182,15 +214,15 @@ const AdminProducts = () => {
                                                 <div className="flex items-center justify-end gap-2">
                                                     <button
                                                         onClick={() => navigate(`/admin/edit-product/${product._id}`)}
-                                                        className="p-2 rounded-lg hover:bg-white/5 text-white/40 hover:text-blue-400 transition-colors"
+                                                        className="p-2 rounded-lg hover:bg-[#FFF5F7] text-[#7B5C6E]/60 hover:text-[#E91E8C] transition-all cursor-pointer border border-transparent hover:border-[#F3C5D0]"
                                                     >
-                                                        <Edit2 size={16} />
+                                                        <Edit2 size={15} />
                                                     </button>
                                                     <button
                                                         onClick={() => handleDelete(product._id)}
-                                                        className="p-2 rounded-lg hover:bg-white/5 text-white/40 hover:text-red-400 transition-colors"
+                                                        className="p-2 rounded-lg hover:bg-[#FFF5F7] text-[#7B5C6E]/60 hover:text-red-600 transition-all cursor-pointer border border-transparent hover:border-[#F3C5D0]"
                                                     >
-                                                        <Trash2 size={16} />
+                                                        <Trash2 size={15} />
                                                     </button>
                                                 </div>
                                             </td>

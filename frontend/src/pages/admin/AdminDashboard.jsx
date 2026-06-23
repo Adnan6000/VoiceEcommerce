@@ -45,8 +45,8 @@ const AdminDashboard = () => {
                     totalProducts: productsRes.data.length,
                 });
 
-                // Calculate last 7 days revenue for the chart
-                const last7Days = Array.from({ length: 7 }, (_, i) => {
+                // Calculate last 30 days revenue for the chart
+                const last30Days = Array.from({ length: 30 }, (_, i) => {
                     const d = new Date();
                     d.setDate(d.getDate() - i);
                     return {
@@ -58,15 +58,15 @@ const AdminDashboard = () => {
 
                 ordersRes.data.forEach(order => {
                     const orderDate = new Date(order.createdAt);
-                    last7Days.forEach(day => {
+                    last30Days.forEach(day => {
                         if (orderDate.toDateString() === day.rawDate.toDateString()) {
                             day.amount += order.totalPrice;
                         }
                     });
                 });
 
-                setRevenueData(last7Days);
-                const maxAmt = Math.max(...last7Days.map(d => d.amount), 1000);
+                setRevenueData(last30Days);
+                const maxAmt = Math.max(...last30Days.map(d => d.amount), 1000);
                 setMaxRevenue(maxAmt);
 
                 // Compile recent activities from orders and users
@@ -202,18 +202,83 @@ const AdminDashboard = () => {
         );
     }
 
+    const exportSalesCSV = () => {
+        const userInfo = JSON.parse(localStorage.getItem('userInfo'));
+        const config = { headers: { Authorization: `Bearer ${userInfo.token}` } };
+        axios.get(`${import.meta.env.VITE_BACKEND_URL}/api/orders`, config)
+            .then(res => {
+                const orders = res.data;
+                let csv = 'Order ID,Customer,Total Price,Status,Paid,Payment Method,Created At\n';
+                orders.forEach(o => {
+                    csv += `"${o._id}","${o.user?.name || 'Unknown'}","Rs. ${o.totalPrice}","${o.status}","${o.isPaid ? 'Yes' : 'No'}","${o.paymentMethod}","${new Date(o.createdAt).toLocaleDateString()}"\n`;
+                });
+                const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.setAttribute('href', url);
+                link.setAttribute('download', `vocomart_sales_report_${new Date().toISOString().slice(0,10)}.csv`);
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+            })
+            .catch(err => {
+                console.error(err);
+                alert('Failed to export sales CSV');
+            });
+    };
+
+    const exportEmailsCSV = () => {
+        const userInfo = JSON.parse(localStorage.getItem('userInfo'));
+        axios.get(`${import.meta.env.VITE_BACKEND_URL}/api/marketing/emails/export`, {
+            headers: { Authorization: `Bearer ${userInfo.token}` },
+            responseType: 'blob'
+        })
+        .then(response => {
+            const url = window.URL.createObjectURL(new Blob([response.data]));
+            const link = document.createElement('a');
+            link.href = url;
+            link.setAttribute('download', 'vocomart_customer_emails.csv');
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        })
+        .catch(err => {
+            console.error(err);
+            alert('Failed to export email CSV');
+        });
+    };
+
     return (
         <div className="space-y-8">
             {/* Header */}
             <motion.div
                 initial={{ opacity: 0, y: -20 }}
                 animate={{ opacity: 1, y: 0 }}
+                className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[#F3C5D0] pb-6"
             >
-                <h1 className="text-3xl font-black text-white flex items-center gap-3">
-                    <BarChart3 size={28} className="text-amber-400" />
-                    Dashboard Overview
-                </h1>
-                <p className="text-white/30 mt-2">Welcome back, Administrator</p>
+                <div>
+                    <h1 className="text-3xl font-black text-[#2D2D2D] flex items-center gap-3">
+                        <BarChart3 size={28} className="text-[#E91E8C]" />
+                        Dashboard Overview
+                    </h1>
+                    <p className="text-[#7B5C6E] mt-1 font-medium">Welcome back, Administrator</p>
+                </div>
+                <div className="flex flex-wrap items-center gap-3">
+                    <button 
+                        onClick={exportSalesCSV}
+                        className="btn-primary px-5 py-2.5 flex items-center gap-2 text-sm shadow-md cursor-pointer"
+                    >
+                        <TrendingUp size={16} />
+                        Export Sales CSV
+                    </button>
+                    <button 
+                        onClick={exportEmailsCSV}
+                        className="btn-secondary px-5 py-2.5 flex items-center gap-2 text-sm border border-[#F3C5D0] cursor-pointer"
+                    >
+                        <Users size={16} />
+                        Export Customer Emails
+                    </button>
+                </div>
             </motion.div>
 
             {/* Stats Grid */}
@@ -224,19 +289,21 @@ const AdminDashboard = () => {
                         initial={{ opacity: 0, y: 20 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ delay: i * 0.1 }}
-                        className="glass-card p-6"
+                        className="bg-white border border-[#F3C5D0] rounded-[14px] p-[20px] min-h-[120px] shadow-[0_4px_16px_rgba(233,30,99,0.08)] flex flex-col justify-between hover:scale-[1.02] transition-transform"
                     >
-                        <div className="flex items-start justify-between mb-4">
-                            <div className={`w-12 h-12 rounded-xl ${stat.bg} border ${stat.border} flex items-center justify-center`}>
-                                <stat.icon size={22} className={`bg-gradient-to-br ${stat.color} bg-clip-text text-transparent`} />
+                        <div className="flex items-start justify-between">
+                            <div className="w-12 h-12 rounded-[12px] bg-[#E91E8C] flex items-center justify-center badge text-white">
+                                <stat.icon size={22} className="text-white" />
                             </div>
-                            <span className={`flex items-center gap-1 text-xs font-bold ${stat.up ? 'text-green-400' : 'text-red-400'}`}>
+                            <span className="flex items-center gap-1 text-[13px] font-semibold text-[#16a34a] badge bg-[#16a34a]/10 px-2 py-1 rounded-[20px]">
                                 {stat.up ? <ArrowUp size={12} /> : <ArrowDown size={12} />}
                                 {stat.change}
                             </span>
                         </div>
-                        <h3 className="text-2xl font-black text-white mb-1">{stat.value}</h3>
-                        <p className="text-xs text-white/30">{stat.label}</p>
+                        <div className="mt-3">
+                            <h3 className="text-[28px] font-bold text-[#2D2D2D] leading-none mb-1">{stat.value}</h3>
+                            <p className="text-[14px] font-medium text-[#7B5C6E]">{stat.label}</p>
+                        </div>
                     </motion.div>
                 ))}
             </div>
@@ -248,32 +315,36 @@ const AdminDashboard = () => {
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: 0.4 }}
-                    className="glass-card p-6 flex flex-col h-full"
+                    className="bg-white border border-[#F3C5D0] rounded-[14px] p-6 shadow-[0_4px_16px_rgba(233,30,99,0.08)] flex flex-col h-full"
                 >
-                    <h2 className="text-lg font-bold text-white mb-6 flex items-center gap-2">
-                        <TrendingUp size={18} className="text-amber-400" />
-                        Revenue (Last 7 Days)
+                    <h2 className="text-lg font-bold text-[#2D2D2D] mb-6 flex items-center gap-2">
+                        <TrendingUp size={18} className="text-[#E91E8C]" />
+                        Revenue (Last 30 Days)
                     </h2>
-                    <div className="flex-1 min-h-[256px] flex flex-col justify-end bg-white/5 rounded-xl border border-white/5 p-4 relative">
-                        <div className="flex-1 flex items-end gap-3 px-2 pt-6">
+                    <div className="flex-1 min-h-[256px] flex flex-col justify-end bg-[#FFF5F7] rounded-xl border border-[#F3C5D0] p-4 relative">
+                        <div className="flex-1 flex items-end gap-1 px-2 pt-6">
                             {revenueData.map((day, idx) => {
                                 const percentage = maxRevenue > 0 ? (day.amount / maxRevenue) * 100 : 0;
                                 return (
                                     <div key={idx} className="flex-1 flex flex-col items-center gap-2 group h-full justify-end relative">
                                         {/* Tooltip on hover */}
-                                        <div className="opacity-0 group-hover:opacity-100 transition-opacity bg-slate-800 text-white text-[10px] py-1 px-2 rounded-md mb-1 absolute bottom-[105%] left-1/2 -translate-x-1/2 shadow-xl pointer-events-none border border-white/5 whitespace-nowrap z-10 font-bold">
-                                            Rs. {day.amount.toLocaleString()}
+                                        <div className="opacity-0 group-hover:opacity-100 transition-opacity bg-[#2D2D2D] text-white text-[10px] py-1 px-2 rounded-md mb-1 absolute bottom-[105%] left-1/2 -translate-x-1/2 shadow-xl pointer-events-none whitespace-nowrap z-10 font-bold">
+                                            {day.dateStr}: Rs. {day.amount.toLocaleString()}
                                         </div>
                                         {/* Bar */}
                                         <div 
                                             style={{ height: `${Math.max(percentage, 4)}%` }}
-                                            className="w-full bg-gradient-to-t from-amber-500 to-orange-400 rounded-t-lg transition-all duration-300 group-hover:brightness-125 shadow-[0_0_15px_rgba(245,158,11,0.2)]"
+                                            className="w-full bg-gradient-to-t from-[#E91E8C] to-[#C2185B] rounded-t-lg transition-all duration-300 group-hover:brightness-125 shadow-[0_0_8px_rgba(233,30,99,0.15)]"
                                         />
-                                        {/* Label */}
-                                        <span className="text-[10px] text-white/40 font-medium whitespace-nowrap">{day.dateStr}</span>
                                     </div>
                                 );
                             })}
+                        </div>
+                        {/* Legend */}
+                        <div className="flex justify-between text-[10px] text-[#7B5C6E] font-semibold mt-3 pt-2 border-t border-[#F3C5D0]/40">
+                            <span>{revenueData[0]?.dateStr}</span>
+                            <span>Last 30 Days Daily Sales</span>
+                            <span>{revenueData[revenueData.length - 1]?.dateStr}</span>
                         </div>
                     </div>
                 </motion.div>
@@ -283,24 +354,24 @@ const AdminDashboard = () => {
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: 0.5 }}
-                    className="glass-card p-6"
+                    className="bg-white border border-[#F3C5D0] rounded-[14px] p-6 shadow-[0_4px_16px_rgba(233,30,99,0.08)]"
                 >
-                    <h2 className="text-lg font-bold text-white mb-6 flex items-center gap-2">
-                        <Activity size={18} className="text-amber-400" />
+                    <h2 className="text-lg font-bold text-[#2D2D2D] mb-6 flex items-center gap-2">
+                        <Activity size={18} className="text-[#E91E8C]" />
                         Recent Activity
                     </h2>
                     <div className="space-y-3">
                         {recentActivities.map((activity, i) => (
                             <div
                                 key={i}
-                                className="flex items-center gap-3 p-3 rounded-xl hover:bg-white/5 transition-colors"
+                                className="flex items-center gap-3 p-3 rounded-xl hover:bg-[#FFF5F7] transition-colors border border-transparent hover:border-[#F3C5D0]"
                             >
-                                <div className="w-10 h-10 rounded-lg bg-white/5 flex items-center justify-center">
-                                    <activity.icon size={16} className={activity.color} />
+                                <div className="w-10 h-10 rounded-lg bg-[#FFF5F7] border border-[#F3C5D0] flex items-center justify-center badge">
+                                    <activity.icon size={16} className="text-[#E91E8C]" />
                                 </div>
                                 <div className="flex-1">
-                                    <p className="text-sm font-medium text-white/80">{activity.action}</p>
-                                    <p className="text-[10px] text-white/20 flex items-center gap-1">
+                                    <p className="text-sm font-semibold text-[#2D2D2D]">{activity.action}</p>
+                                    <p className="text-[11px] text-[#7B5C6E] flex items-center gap-1 mt-0.5">
                                         <Clock size={10} /> {activity.time}
                                     </p>
                                 </div>

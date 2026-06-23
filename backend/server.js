@@ -44,6 +44,8 @@ const aiRoutes = require('./routes/aiRoutes'); // NEW AI ROUTES
 const couponRoutes = require('./routes/couponRoutes');
 const deliveryRoutes = require('./routes/deliveryRoutes');
 const chatRoutes = require('./routes/chatRoutes');
+const refundRoutes = require('./routes/refundRoutes');
+const marketingRoutes = require('./routes/marketingRoutes');
 
 // Mount Routes
 app.use('/api/users', userRoutes);
@@ -58,6 +60,8 @@ app.use('/api/ai', aiRoutes); // NEW AI ROUTES
 app.use('/api/coupons', couponRoutes);
 app.use('/api/delivery', deliveryRoutes);
 app.use('/api/chat', chatRoutes);
+app.use('/api/refund', refundRoutes);
+app.use('/api/marketing', marketingRoutes);
 
 // --- FIX:STATIC FOLDER SETUP ---
 // We use the existing __dirname, we do NOT declare it again

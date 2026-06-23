@@ -37,6 +37,156 @@ const processVoiceCommand = asyncHandler(async (req, res) => {
     // 1. DYNAMIC KEYWORD NAVIGATION PARSER (FOR SYSTEM-WIDE ACCURACY)
     const isAdmin = user && user.isAdmin;
 
+    // --- Dynamic Category Voice Command Match ---
+    try {
+        const Category = require('../models/Category');
+        const categoriesList = await Category.find({});
+        for (const cat of categoriesList) {
+            const aliases = [cat.name];
+            if (cat.voice_alias) {
+                cat.voice_alias.split(',').forEach(a => aliases.push(a.trim()));
+            }
+            const escapedAliases = aliases.map(a => a.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&'));
+            const searchPattern = new RegExp(`\\b(${escapedAliases.join('|')})\\b`, 'i');
+            if (searchPattern.test(lowerCommand) && (lowerCommand.includes('show') || lowerCommand.includes('dikh') || lowerCommand.includes('find') || lowerCommand.includes('open'))) {
+                return res.json({
+                    reply: `Showing ${cat.name} products.`,
+                    action: "NAVIGATE",
+                    path: `/?category=${cat._id}`,
+                    url: `/?category=${cat._id}`
+                });
+            }
+        }
+    } catch (e) {
+        console.error("AI Category dynamic match error:", e);
+    }
+
+    // --- Admin: How many orders today ---
+    if (isAdmin && /\b(how many orders today|how many orders did we get today|orders today|today's orders|today orders|aaj ke orders)\b/i.test(lowerCommand)) {
+        const startOfToday = new Date();
+        startOfToday.setHours(0, 0, 0, 0);
+        const todayOrders = await Order.find({ createdAt: { $gte: startOfToday } });
+        return res.json({
+            reply: `Sir, we received ${todayOrders.length} orders today.`,
+            action: "NAVIGATE",
+            path: "/admin/orders",
+            url: "/admin/orders"
+        });
+    }
+
+    // --- Product Variant Color Search ---
+    const colorsList = ['red', 'blue', 'green', 'black', 'white', 'yellow', 'rose', 'pink', 'purple', 'grey', 'gray', 'laal', 'neela', 'kala', 'safaid', 'peela', 'gulabi'];
+    let foundColor = null;
+    for (const col of colorsList) {
+        if (new RegExp(`\\b${col}\\b`, 'i').test(lowerCommand)) {
+            foundColor = col;
+            break;
+        }
+    }
+    let productTerm = lowerCommand;
+    if (foundColor) {
+        productTerm = productTerm.replace(new RegExp(`\\b${foundColor}\\b`, 'g'), '');
+    }
+    productTerm = productTerm
+        .replace(/^(show me a|show me some|show me|find me a|find me|search for a|search for|do you have a|do you have|give me a|give me|dikhaye|dikhain|dhoondo|dhoondain)\s+/i, '')
+        .replace(/\b(please|a|an|the|some|any|items|products|item|product|saman|cheez)\b/gi, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+
+    if (foundColor && productTerm.length > 2) {
+        // Map Urdu color names back to English for system filters
+        const colorMapping = { laal: 'red', neela: 'blue', kala: 'black', safaid: 'white', peela: 'yellow', gulabi: 'pink' };
+        const englishColor = colorMapping[foundColor] || foundColor;
+        return res.json({
+            reply: `Searching the VocoMart catalog for ${englishColor} ${productTerm}.`,
+            action: "SEARCH",
+            query: productTerm,
+            filters: { color: englishColor }
+        });
+    }
+
+    // --- Product Sizes Command ---
+    if (lowerCommand.includes('size') || lowerCommand.includes('sizes')) {
+        const cleanProductSearch = lowerCommand
+            .replace(/^(what sizes does|what size does|what sizes do|does|sizes of|size of|sizes for|size for)\s+/i, '')
+            .replace(/\b(come in|comes in|available|have|of|for|is|are|product|item|show|tell me|in)\b/gi, '')
+            .trim();
+        
+        if (cleanProductSearch.length > 1) {
+            const escapedSearch = cleanProductSearch.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
+            const product = await Product.findOne({ name: { $regex: new RegExp(escapedSearch, 'i') } });
+            if (product) {
+                const allSizes = product.sizes || [];
+                if (product.variants && product.variants.length > 0) {
+                    product.variants.forEach(v => {
+                        if (v.size && !allSizes.includes(v.size)) allSizes.push(v.size);
+                    });
+                }
+                const sizesStr = allSizes.length > 0 ? allSizes.join(', ') : 'standard one-size';
+                return res.json({
+                    reply: `The "${product.name}" comes in the following sizes: ${sizesStr}.`,
+                    action: "NONE"
+                });
+            }
+        }
+    }
+
+    // --- Refund Voice Commands ---
+    if (/\b(what is your refund policy|refund policy|return policy|what is the return policy|refund ke kya rules hain)\b/i.test(lowerCommand)) {
+        const RefundPolicy = require('../models/RefundPolicy');
+        const policy = await RefundPolicy.findOne({ isActive: true }) || { returnWindowDays: 7, refundMethods: ['Store Credit'] };
+        const methodsStr = policy.refundMethods.join(', ');
+        return res.json({
+            reply: `You can request a refund within ${policy.returnWindowDays} days of delivery. Accepted refund methods are: ${methodsStr}.`,
+            action: "NAVIGATE",
+            path: "/refund-policy",
+            url: "/refund-policy"
+        });
+    }
+
+    if (/\b(return my order|refund my order|request a refund|want to return|refund chahiye|wapis karna hai)\b/i.test(lowerCommand)) {
+        if (!user) {
+            return res.json({
+                reply: "Please log in first to return your order.",
+                action: "NAVIGATE",
+                path: "/login",
+                url: "/login"
+            });
+        }
+        const lastDeliveredOrder = await Order.findOne({ user: user._id, isDelivered: true }).sort({ createdAt: -1 });
+        if (lastDeliveredOrder) {
+            const RefundPolicy = require('../models/RefundPolicy');
+            const policy = await RefundPolicy.findOne({ isActive: true }) || { returnWindowDays: 7 };
+            const deliveredAt = lastDeliveredOrder.deliveredAt || lastDeliveredOrder.updatedAt;
+            const diffTime = Math.abs(new Date() - new Date(deliveredAt));
+            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+            
+            if (diffDays <= policy.returnWindowDays) {
+                return res.json({
+                    reply: "Your last order is eligible for a refund. You can request it directly from your order tracking page.",
+                    action: "NAVIGATE",
+                    path: `/track?id=${lastDeliveredOrder._id}`,
+                    url: `/track?id=${lastDeliveredOrder._id}`
+                });
+            }
+        }
+        return res.json({
+            reply: "Please navigate to your profile page to view order return options.",
+            action: "NAVIGATE",
+            path: "/profile",
+            url: "/profile"
+        });
+    }
+
+    if (/\b(how do i get a refund|how to get refund|how to return items|refund procedure|refund kaise milega)\b/i.test(lowerCommand)) {
+        return res.json({
+            reply: "To get a refund, go to your delivered order details page and click the Request Refund button, or visit our Refund Policy page.",
+            action: "NAVIGATE",
+            path: "/refund-policy",
+            url: "/refund-policy"
+        });
+    }
+
     // Small talk conversational check
     if (/^(who are you|what is your name|tell me about yourself|your name)$/i.test(lowerCommand)) {
         return res.json({

@@ -30,6 +30,9 @@ const productSchema = mongoose.Schema({
         required: false,
         default: 'https://via.placeholder.com/400'
     },
+    images: [{
+        type: String
+    }],
     description: {
         type: String,
         required: false,
@@ -84,6 +87,12 @@ const productSchema = mongoose.Schema({
     sizes: [{
         type: String    
     }],
+    variants: [{
+        color: { type: String },
+        size: { type: String },
+        additionalPrice: { type: Number, default: 0 },
+        stock: { type: Number, default: 0 }
+    }],
     reviews: [{
         user: {
             type: mongoose.Schema.Types.ObjectId,
@@ -98,7 +107,39 @@ const productSchema = mongoose.Schema({
     specifications: [{
         key: { type: String, required: true },
         value: { type: String, required: true }
-    }]
+    }],
+    isActive: {
+        type: Boolean,
+        default: true
+    },
+    metaTitle: {
+        type: String,
+        default: ''
+    },
+    metaDescription: {
+        type: String,
+        default: ''
+    },
+    slug: {
+        type: String,
+        default: ''
+    },
+    isSale: {
+        type: Boolean,
+        default: false
+    },
+    originalPrice: {
+        type: Number,
+        default: 0
+    },
+    salePrice: {
+        type: Number,
+        default: 0
+    },
+    featured: {
+        type: Boolean,
+        default: false
+    }
 }, {
     timestamps: true
 });

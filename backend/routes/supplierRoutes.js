@@ -3,7 +3,8 @@ const router = express.Router();
 const {
     createSupplier,
     getSuppliers,
-    deleteSupplier
+    deleteSupplier,
+    updateSupplier
 } = require('../controllers/supplierController');
 const { protect, admin} = require('../middleware/authMiddleware');
 
@@ -13,6 +14,7 @@ router.route('/')
     .post(protect, admin, createSupplier); // Create a new Supplier
 
 router.route('/:id')
+    .put(protect, admin, updateSupplier) // Edit a Supplier
     .delete(protect, admin, deleteSupplier); // Delete a Supplier
 
 module.exports = router;

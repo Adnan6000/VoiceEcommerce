@@ -67,6 +67,12 @@ const orderSchema = mongoose.Schema({
         required: true,
         default: 'COD', // Default is Cash on Delivery
     },
+    status: {
+        type: String,
+        required: true,
+        enum: ['Processing', 'Shipped', 'Delivered', 'Cancelled'],
+        default: 'Processing'
+    },
     isPaid: {
         type: Boolean,
         required: true,
@@ -81,6 +87,9 @@ const orderSchema = mongoose.Schema({
         default: false,
     },
     deliveredAt: {
+        type: Date,
+    },
+    shippedAt: {
         type: Date,
     }
 },{

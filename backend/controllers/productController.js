@@ -14,6 +14,7 @@ const createProduct = asyncHandler(async (req, res) => {
         cost_price,
         description,
         image,
+        images,
         brand,
         category, // This is Category ID
         supplier, // This is Supplier ID
@@ -21,10 +22,18 @@ const createProduct = asyncHandler(async (req, res) => {
         voice_keywords,
         colors,
         sizes,
-        specifications
+        specifications,
+        variants,
+        metaTitle,
+        metaDescription,
+        slug,
+        isSale,
+        originalPrice,
+        salePrice,
+        featured
     } = req.body;
 
-    // 2. Simple validation (only require name, price, category)
+    // 2. Simple validation (only require name, price)
     if (!name || !price) {
         res.status(400);
         throw new Error('Please fill all required fields (name and price)');
@@ -37,6 +46,7 @@ const createProduct = asyncHandler(async (req, res) => {
         cost_price: cost_price || 0,
         user: req.user._id, // The Admin logged in
         image: image || 'https://via.placeholder.com/400',
+        images: images || [],
         brand: brand || 'VocoMart',
         category: category || undefined,
         supplier: supplier || undefined,
@@ -46,21 +56,28 @@ const createProduct = asyncHandler(async (req, res) => {
         voice_keywords,
         colors: colors || [],
         sizes: sizes || [],
-        specifications: specifications || []
+        specifications: specifications || [],
+        variants: variants || [],
+        metaTitle: metaTitle || '',
+        metaDescription: metaDescription || '',
+        slug: slug || '',
+        isSale: isSale || false,
+        originalPrice: originalPrice || 0,
+        salePrice: salePrice || 0,
+        featured: featured || false,
+        isActive: true
     });
 
     const createdProduct = await product.save();
     res.status(201).json(createdProduct);
 });
 
-// --- DELETE PRODUCT ---
-// @desc   Delete a product
-// @route  DELETE /api/products/:id
-// @access Private/Admin
+// --- DELETE PRODUCT (Soft delete) ---
 const deleteProduct = asyncHandler(async (req, res) => {
     const product = await Product.findById(req.params.id);
     if (product) {
-        await product.deleteOne(); // Removes from DB
+        product.isActive = false; // Soft delete
+        await product.save();
         res.json({message: 'Product removed'});
     } else {
         res.status(404);
@@ -69,25 +86,56 @@ const deleteProduct = asyncHandler(async (req, res) => {
 });
 
 // --- UPDATE PRODUCT ---
-// @desc  Update a product
-// @route PUT /api/products/:id
-// @access Private/Admin
 const updateProduct = asyncHandler(async (req, res) => {
-    const { name, price, description, image, brand, category, countInStock, voice_keywords, colors, sizes, specifications } = req.body;
+    const {
+        name,
+        price,
+        description,
+        image,
+        images,
+        brand,
+        category,
+        supplier,
+        countInStock,
+        voice_keywords,
+        colors,
+        sizes,
+        specifications,
+        variants,
+        metaTitle,
+        metaDescription,
+        slug,
+        isSale,
+        originalPrice,
+        salePrice,
+        featured
+    } = req.body;
+
     const product = await Product.findById(req.params.id);
     
     if (product) {
         product.name = name || product.name;
-        product.price = price || product.price;
-        product.description = description || product.description;
+        product.price = price !== undefined ? price : product.price;
+        product.description = description !== undefined ? description : product.description;
         product.image = image || product.image;
+        if (images) product.images = images;
         product.brand = brand || product.brand;
         product.category = category || product.category;
+        product.supplier = supplier !== undefined ? (supplier || undefined) : product.supplier;
         product.countInStock = countInStock !== undefined ? countInStock : product.countInStock;
         product.voice_keywords = voice_keywords || product.voice_keywords;
         if (colors) product.colors = colors;
         if (sizes) product.sizes = sizes;
         if (specifications) product.specifications = specifications;
+        if (variants) product.variants = variants;
+
+        product.metaTitle = metaTitle !== undefined ? metaTitle : product.metaTitle;
+        product.metaDescription = metaDescription !== undefined ? metaDescription : product.metaDescription;
+        product.slug = slug !== undefined ? slug : product.slug;
+        product.isSale = isSale !== undefined ? isSale : product.isSale;
+        product.originalPrice = originalPrice !== undefined ? originalPrice : product.originalPrice;
+        product.salePrice = salePrice !== undefined ? salePrice : product.salePrice;
+        product.featured = featured !== undefined ? featured : product.featured;
 
         const updatedProduct = await product.save();
         res.json(updatedProduct);
@@ -159,11 +207,19 @@ const getAutoCorrectedKeyword = async (queryStr) => {
     }
 };
 
-// @desc  Get all products
-// @route GET /api/products
-// @access Public
 const getProducts = asyncHandler(async (req, res) => {
-    let keyword = {};
+    let filter = { isActive: { $ne: false } };
+
+    if (req.query.category) {
+        filter.category = req.query.category;
+    }
+    if (req.query.supplier) {
+        filter.supplier = req.query.supplier;
+    }
+    if (req.query.featured) {
+        filter.featured = req.query.featured === 'true';
+    }
+
     if (req.query.keyword) {
         let cleanedKeyword = req.query.keyword.replace(/^(search for|search|find|show me a|show me|looking for|do you have)\s+/i, '').trim();
         
@@ -175,19 +231,17 @@ const getProducts = asyncHandler(async (req, res) => {
 
         const words = escapedKeyword.split(/\s+/).filter(w => w.length > 0);
         if (words.length > 0) {
-            keyword = {
-                $and: words.map(word => ({
-                    $or: [
-                        { name: { $regex: word, $options: 'i' } },
-                        { description: { $regex: word, $options: 'i' } },
-                        { voice_Keywords: { $regex: word, $options: 'i' } }
-                    ]
-                }))
-            };
+            filter.$and = words.map(word => ({
+                $or: [
+                    { name: { $regex: word, $options: 'i' } },
+                    { description: { $regex: word, $options: 'i' } },
+                    { voice_Keywords: { $regex: word, $options: 'i' } }
+                ]
+            }));
         }
     }
 
-    const products = await Product.find({...keyword})
+    const products = await Product.find(filter)
         .populate('category', 'name voice_alias')
         .populate('supplier', 'name brand_name');
     

@@ -8,6 +8,8 @@ import AdminProfitLoss from './pages/admin/AdminProfitLoss';
 import AdminCoupons from './pages/admin/AdminCoupons';
 import AdminDelivery from './pages/admin/AdminDelivery';
 import AdminCategories from './pages/admin/AdminCategories';
+import AdminRefunds from './pages/admin/AdminRefunds';
+import RefundPolicyPublic from './pages/RefundPolicyPublic';
 import React, { useState, useEffect } from 'react';
 import Register from './pages/Register';
 import Login from './pages/Login';
@@ -79,6 +81,7 @@ function App() {
       <Route path="/register" element={<Register />} />
       <Route path="/profile" element={<Profile />} />
       <Route path="/track" element={<OrderTracking />} />
+      <Route path="/refund-policy" element={<RefundPolicyPublic />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/passwordreset/:token" element={<ResetPassword />} />
       <Route path="/verify-email/:token" element={<VerifyEmail />} />
@@ -95,6 +98,7 @@ function App() {
         <Route path="coupons" element={<AdminCoupons />} />
         <Route path="delivery" element={<AdminDelivery />} />
         <Route path="categories" element={<AdminCategories />} />
+        <Route path="refunds" element={<AdminRefunds />} />
       </Route>
     </Routes>
   );

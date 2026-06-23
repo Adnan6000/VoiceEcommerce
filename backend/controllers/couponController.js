@@ -71,13 +71,17 @@ const validateCoupon = async (req, res) => {
             if (coupon.maxDiscountAmount && discountAmount > coupon.maxDiscountAmount) {
                 discountAmount = coupon.maxDiscountAmount;
             }
-        } else {
+        } else if (coupon.discountType === 'fixed') {
             discountAmount = coupon.discountValue;
+        } else if (coupon.discountType === 'shipping') {
+            discountAmount = 0; // Waived at checkout
         }
 
         res.json({
             isValid: true,
             couponId: coupon._id,
+            discountType: coupon.discountType,
+            discountValue: coupon.discountValue,
             discountAmount,
             code: coupon.code
         });
@@ -86,4 +90,21 @@ const validateCoupon = async (req, res) => {
     }
 };
 
-module.exports = { createCoupon, getCoupons, validateCoupon };
+// @desc    Delete a coupon
+// @route   DELETE /api/coupons/:id
+// @access  Private/Admin
+const deleteCoupon = async (req, res) => {
+    try {
+        const coupon = await Coupon.findById(req.params.id);
+        if (coupon) {
+            await coupon.deleteOne();
+            res.json({ message: 'Coupon removed' });
+        } else {
+            res.status(404).json({ message: 'Coupon not found' });
+        }
+    } catch (error) {
+        res.status(500).json({ message: 'Error deleting coupon', error: error.message });
+    }
+};
+
+module.exports = { createCoupon, getCoupons, validateCoupon, deleteCoupon };

@@ -3,9 +3,10 @@ import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
     LayoutDashboard, Package, ShoppingCart, Users, TrendingUp,
-    Tag, Truck, Menu, X, Zap, ChevronRight, LogOut, Bell,
-    Settings, Home, Search, Command, FolderOpen
+    Tags, Truck, Menu, X, Zap, ChevronRight, LogOut, Bell,
+    Settings, Home, Search, Command, Folder, RotateCcw
 } from 'lucide-react';
+import { io } from 'socket.io-client';
 
 const AdminLayout = () => {
     const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -28,16 +29,43 @@ const AdminLayout = () => {
         return () => window.removeEventListener('resize', handleResize);
     }, []);
 
+    // Real-time socket notification logic for admins
+    useEffect(() => {
+        if (!userInfo || !userInfo.isAdmin) return;
+        const socket = io(import.meta.env.VITE_BACKEND_URL || 'http://localhost:5000');
+        
+        socket.on('connect', () => {
+            console.log('Admin socket connected');
+            socket.emit('join_room', 'admin_alerts');
+        });
+
+        socket.on('new_order_alert', (data) => {
+            try {
+                // Play notification alert sound
+                const audio = new Audio('https://assets.mixkit.co/active_storage/sfx/2869/2869-84.wav');
+                audio.play();
+            } catch (e) {
+                console.log('Audio playback block or fail:', e);
+            }
+            alert(`📢 Real-time Alert: New Order Received!\nID: #${data.orderId.substring(0, 12)}\nAmount: Rs. ${data.totalPrice?.toLocaleString()}\nCustomer: ${data.customerName}`);
+        });
+
+        return () => {
+            socket.disconnect();
+        };
+    }, [userInfo]);
+
     const adminNavItems = [
         { path: '/admin', icon: LayoutDashboard, label: 'Dashboard', exact: true },
         { path: '/admin/products', icon: Package, label: 'Products' },
         { path: '/admin/orders', icon: ShoppingCart, label: 'Orders' },
         { path: '/admin/users', icon: Users, label: 'Users' },
         { path: '/admin/profit-loss', icon: TrendingUp, label: 'Profit & Loss' },
-        { path: '/admin/coupons', icon: Tag, label: 'Coupons' },
+        { path: '/admin/coupons', icon: Tags, label: 'Coupons' },
         { path: '/admin/delivery', icon: Truck, label: 'Delivery' },
         { path: '/admin/suppliers', icon: Command, label: 'Suppliers' },
-        { path: '/admin/categories', icon: FolderOpen, label: 'Categories' },
+        { path: '/admin/categories', icon: Folder, label: 'Categories' },
+        { path: '/admin/refunds', icon: RotateCcw, label: 'Refunds' },
     ];
 
     const isActive = (path, exact) => {

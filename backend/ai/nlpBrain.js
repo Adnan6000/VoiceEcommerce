@@ -65,12 +65,18 @@ const trainVocoMartAI = async () => {
     manager.addDocument('en', 'track my package', 'order.status');
     manager.addDocument('en', 'when will my order arrive', 'order.status');
     manager.addDocument('en', 'check my order', 'order.status');
+    manager.addDocument('en', 'order kahan hai', 'order.status');
+    manager.addDocument('en', 'mera order kahan hai', 'order.status');
+    manager.addDocument('en', 'order status', 'order.status');
+    manager.addDocument('en', 'order track karo', 'order.status');
 
     // Intent: Checkout
     manager.addDocument('en', 'proceed to checkout', 'cart.checkout');
     manager.addDocument('en', 'I want to pay', 'cart.checkout');
     manager.addDocument('en', 'checkout my cart', 'cart.checkout');
     manager.addDocument('en', 'finish shopping', 'cart.checkout');
+    manager.addDocument('en', 'checkout karo', 'cart.checkout');
+    manager.addDocument('en', 'payment karni hai', 'cart.checkout');
 
     // Intent: Store Report (Admin Only)
     manager.addDocument('en', 'how is the store doing', 'admin.report');

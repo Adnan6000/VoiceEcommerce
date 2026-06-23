@@ -5,6 +5,7 @@ const {
     getOrderById,
     updateOrderToShipped,
     updateOrderToDelivered,
+    updateOrderStatus,
     getMyOrders,
     getOrders,
     getOrderTrackingById
@@ -19,7 +20,8 @@ router.route('/myorders')
     .get(protect, getMyOrders); // User sees theirs
 
 router.route('/:id')
-    .get(protect, getOrderById); // View Order (Customer/Admin)
+    .get(protect, getOrderById) // View Order (Customer/Admin)
+    .put(protect, admin, updateOrderStatus); // Update Status (Admin)
 
 router.route('/:id/track')
     .get(getOrderTrackingById); // Public Order Tracking (no auth required)

@@ -12,6 +12,9 @@ const addOrderItems = asyncHandler(async (req, res) => {
     const {
         paymentMethod,
         shippingAddress,
+        shippingPrice,
+        discountAmount,
+        couponApplied
     } = req.body;
 
     // 2. Fetch the user's current cart
@@ -56,12 +59,17 @@ const addOrderItems = asyncHandler(async (req, res) => {
     // --- END CRITICAL LOGIC ---
 
     // 5. Create the Order Header
+    const finalTotalPrice = itemsPrice + (Number(shippingPrice) || 0) - (Number(discountAmount) || 0);
     const order = await Order.create({
         user: req.user._id,
         shippingAddress,
         paymentMethod,
-        totalPrice: itemsPrice,
-        // Default courier is TCS
+        itemsPrice,
+        shippingPrice: Number(shippingPrice) || 0,
+        discountAmount: Number(discountAmount) || 0,
+        couponApplied: couponApplied || undefined,
+        totalPrice: finalTotalPrice >= 0 ? finalTotalPrice : 0,
+        status: 'Processing'
     });
 
     // 6. Save the Order Items (Snapshot)
@@ -73,6 +81,20 @@ const addOrderItems = asyncHandler(async (req, res) => {
 
     // 7. Clear the user's cart
     await Cart.deleteOne({ user: req.user._id});
+
+    // 8. Trigger real-time Socket.io notification to admin
+    const io = req.app.get('io');
+    if (io) {
+        io.to('admin_alerts').emit('new_order_alert', {
+            orderId: order._id,
+            totalPrice: order.totalPrice,
+            customerName: req.user.name
+        });
+        io.emit('notification', {
+            type: 'NEW_ORDER',
+            message: `A new order of Rs. ${order.totalPrice} has been placed by ${req.user.name}.`
+        });
+    }
 
     res.status(201).json(order);
 
@@ -200,11 +222,58 @@ const getOrderTrackingById = asyncHandler(async (req, res) => {
     }
 });
 
+// @desc    Update order status (Admin only)
+// @route   PUT /api/orders/:id
+// @access  Private/Admin
+const updateOrderStatus = asyncHandler(async (req, res) => {
+    const order = await Order.findById(req.params.id);
+    const { status, courierService, trackingId } = req.body;
+
+    if (order) {
+        order.status = status || order.status;
+        
+        if (status === 'Shipped') {
+            order.shippedAt = Date.now();
+            if (courierService) order.courierService = courierService;
+            if (trackingId) order.trackingId = trackingId;
+        } else if (status === 'Delivered') {
+            order.isDelivered = true;
+            order.deliveredAt = Date.now();
+        } else if (status === 'Cancelled') {
+            // Cancelled
+        }
+
+        const updatedOrder = await order.save();
+
+        // Trigger Socket.io real-time alert to customer if socket exists
+        const io = req.app.get('io');
+        if (io) {
+            io.emit('order_status_update', {
+                orderId: order._id,
+                status: order.status,
+                isDelivered: order.isDelivered,
+                deliveredAt: order.deliveredAt,
+                shippedAt: order.shippedAt
+            });
+            io.emit('notification', {
+                type: 'ORDER_STATUS',
+                message: `Order #${order._id.toString().substring(0, 12)} status updated to ${order.status}.`
+            });
+        }
+
+        res.json(updatedOrder);
+    } else {
+        res.status(404);
+        throw new Error('Order not found');
+    }
+});
+
 module.exports = {
     addOrderItems,
     getOrderById,
     updateOrderToShipped,
     updateOrderToDelivered,
+    updateOrderStatus,
     getMyOrders,
     getOrders,
     getOrderTrackingById

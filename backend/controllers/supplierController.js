@@ -59,8 +59,32 @@ const deleteSupplier = asyncHandler(async (req, res) => {
   }
 });
 
+// @desc    Update a supplier
+// @route   PUT /api/suppliers/:id
+// @access  Private/Admin
+const updateSupplier = asyncHandler(async (req, res) => {
+    const { name, contact_person, phone, email, address, brand_name } = req.body;
+    const supplier = await Supplier.findById(req.params.id);
+
+    if (supplier) {
+        supplier.name = name || supplier.name;
+        supplier.contact_person = contact_person !== undefined ? contact_person : supplier.contact_person;
+        supplier.phone = phone || supplier.phone;
+        supplier.email = email !== undefined ? email : supplier.email;
+        supplier.address = address !== undefined ? address : supplier.address;
+        supplier.brand_name = brand_name !== undefined ? brand_name : supplier.brand_name;
+
+        const updatedSupplier = await supplier.save();
+        res.json(updatedSupplier);
+    } else {
+        res.status(404);
+        throw new Error('Supplier not found');
+    }
+});
+
 module.exports = {
     createSupplier,
     getSuppliers,
-    deleteSupplier
+    deleteSupplier,
+    updateSupplier
 }

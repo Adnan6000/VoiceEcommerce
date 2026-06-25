@@ -8,7 +8,9 @@ const {
     updateOrderStatus,
     getMyOrders,
     getOrders,
-    getOrderTrackingById
+    getOrderTrackingById,
+    getProfitLossStats,
+    getFinancialReport
 } = require('../controllers/orderController');
 const { protect, admin } = require('../middleware/authMiddleware');
 
@@ -18,6 +20,12 @@ router.route('/')
 
 router.route('/myorders')
     .get(protect, getMyOrders); // User sees theirs
+
+router.route('/profit-loss')
+    .get(protect, admin, getProfitLossStats);
+
+router.route('/financial-report')
+    .get(protect, admin, getFinancialReport);
 
 router.route('/:id')
     .get(protect, getOrderById) // View Order (Customer/Admin)

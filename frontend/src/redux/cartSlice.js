@@ -23,6 +23,7 @@ const cartSlice = createSlice({
   name: 'cart',
   initialState: {
     cartItems: loadCartFromStorage(),
+    coupon: null, // Stores { code, type, value, discountAmount }
   },
   reducers: {
     addToCart: (state, action) => {
@@ -54,12 +55,19 @@ const cartSlice = createSlice({
       }
       saveCartToStorage(state.cartItems);
     },
+    setCoupon: (state, action) => {
+      state.coupon = action.payload;
+    },
+    clearCoupon: (state) => {
+      state.coupon = null;
+    },
     clearCart: (state) => {
       state.cartItems = [];
+      state.coupon = null;
       localStorage.removeItem('cartItems');
     }
   }
 });
 
-export const { addToCart, removeFromCart, updateQuantity, clearCart } = cartSlice.actions;
+export const { addToCart, removeFromCart, updateQuantity, setCoupon, clearCoupon, clearCart } = cartSlice.actions;
 export default cartSlice.reducer;

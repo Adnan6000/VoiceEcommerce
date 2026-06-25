@@ -6,35 +6,35 @@
    ============================================================ */
 
 :root {
-  /* Elegant Feminine Color Palette */
-  --bg-primary: #FFF5F7;        /* Soft rose white */
-  --bg-secondary: #FFF8F0;      /* Warm cream */
+  /* Professional Slate & National Green Color Palette */
+  --bg-primary: #F8FAFC;        /* Slate-50 */
+  --bg-secondary: #F1F5F9;      /* Slate-100 */
   --bg-card: #FFFFFF;           /* Pure white */
-  --bg-card-hover: #FFF5F7;
+  --bg-card-hover: #F0FDF4;      /* Soft green tint */
   --bg-glass: rgba(255, 255, 255, 0.85);
 
-  /* Elegant Rose Accents */
-  --accent-cyan: #E91E8C;        /* Rose pink */
-  --accent-blue: #D4668A;        /* Dusty rose */
-  --accent-purple: #C9A7D4;      /* Lavender */
-  --accent-pink: #E91E8C;        /* Rose pink */
-  --accent-amber: #B07CC6;       /* Soft purple */
+  /* Professional Accents */
+  --accent-cyan: #0F5132;        /* Pakistan Green */
+  --accent-blue: #198754;        /* Emerald Green */
+  --accent-purple: #D97706;      /* Amber Gold */
+  --accent-pink: #0F5132;        /* Pakistan Green */
+  --accent-amber: #F59E0B;       /* Gold */
 
-  /* Enhanced Text */
-  --text-primary: #2D2D2D;       /* Deep charcoal */
-  --text-secondary: #7B5C6E;     /* Muted mauve */
-  --text-muted: #A38F9D;
+  /* Corporate Text colors */
+  --text-primary: #0F172A;       /* Slate-900 */
+  --text-secondary: #475569;     /* Slate-600 */
+  --text-muted: #64748B;         /* Slate-500 */
 
-  /* Borders & Effects */
-  --border: #F3C5D0;             /* Blush */
-  --border-glow: #E91E8C;        /* Rose pink glow */
-  --glow-cyan: 0 0 20px rgba(233, 30, 99, 0.15);
-  --glow-purple: 0 0 20px rgba(201, 167, 212, 0.15);
+  /* Borders & Shadows */
+  --border: #E2E8F0;             /* Slate-200 */
+  --border-glow: #0F5132;        /* Green glow */
+  --glow-cyan: 0 0 20px rgba(15, 81, 50, 0.15);
+  --glow-purple: 0 0 20px rgba(217, 119, 6, 0.15);
 
-  /* Gradients */
-  --grad-primary: linear-gradient(135deg, #E91E8C 0%, #C2185B 100%);
-  --grad-accent: linear-gradient(135deg, #C9A7D4 0%, #B07CC6 100%);
-  --grad-dark: linear-gradient(135deg, #FFFFFF 0%, #FDF0F4 100%);
+  /* Sleek Gradients */
+  --grad-primary: linear-gradient(135deg, #0F5132 0%, #064E3B 100%); /* Deep national green */
+  --grad-accent: linear-gradient(135deg, #10B981 0%, #059669 100%);  /* Bright emerald green */
+  --grad-dark: linear-gradient(135deg, #1E293B 0%, #0F172A 100%);    /* Dark charcoal corporate */
 
   /* Typography */
   --font-display: 'Space Grotesk', system-ui, sans-serif;
@@ -44,44 +44,30 @@
 
 /* Tailwind v4 Theme Configuration overrides */
 @theme {
-  --color-slate-50: #FFF5F7;
-  --color-slate-100: #FFF5F7;
-  --color-slate-800: #FFF8F0;
-  --color-slate-900: #FFF5F7;
-  --color-slate-950: #FDF0F4;
-  --color-slate-700: #7B5C6E;
+  --color-slate-50: #F8FAFC;
+  --color-slate-100: #F1F5F9;
+  --color-slate-800: #1E293B;
+  --color-slate-900: #0F172A;
+  --color-slate-950: #020617;
+  --color-slate-700: #334155;
 
-  --color-gray-900: #2D2D2D;
-  --color-gray-800: #FFF8F0;
+  --color-gray-900: #0F172A;
+  --color-gray-800: #F1F5F9;
 
-  --color-cyan-400: #E91E8C;
-  --color-cyan-500: #C2185B;
-  --color-cyan-600: #C2185B;
-  --color-purple-400: #C9A7D4;
-  --color-purple-500: #B07CC6;
-  --color-purple-600: #7B5C6E;
+  --color-cyan-400: #10B981;
+  --color-cyan-500: #059669;
+  --color-cyan-600: #047857;
+  --color-purple-400: #D97706;
+  --color-purple-500: #B45309;
+  --color-purple-600: #78350F;
 
-  --color-indigo-400: #C9A7D4;
-  --color-indigo-500: #E91E8C;
-  --color-indigo-600: #C2185B;
+  --color-indigo-400: #10B981;
+  --color-indigo-500: #0F5132;
+  --color-indigo-600: #064E3B;
 
-  --color-amber-400: #B07CC6;
-  --color-amber-500: #7B5C6E;
+  --color-amber-400: #F59E0B;
+  --color-amber-500: #D97706;
 }
-
-/* Scoped text-white overrides to preserve accessibility on light rose backgrounds */
-:not(button):not(.badge):not(.btn):not(.cart-count):not(span[class*="bg-gradient"]):not(button *):not(.btn *).text-white {
-  color: var(--text-primary) !important;
-}
-
-.text-white\/80 { color: rgba(45, 45, 45, 0.8) !important; }
-.text-white\/70 { color: rgba(45, 45, 45, 0.7) !important; }
-.text-white\/60 { color: rgba(45, 45, 45, 0.6) !important; }
-.text-white\/50 { color: rgba(45, 45, 45, 0.5) !important; }
-.text-white\/40 { color: rgba(45, 45, 45, 0.4) !important; }
-.text-white\/30 { color: rgba(45, 45, 45, 0.3) !important; }
-.text-white\/20 { color: rgba(45, 45, 45, 0.2) !important; }
-.text-white\/10 { color: rgba(45, 45, 45, 0.1) !important; }
 
 /* Tailwind v4 handles the CSS reset (Preflight) automatically */
 
@@ -142,7 +128,7 @@ h5,
 h6 {
   font-family: var(--font-display);
   font-weight: 700;
-  color: var(--text-primary);
+  color: inherit;
   letter-spacing: -0.02em;
 }
 
@@ -285,6 +271,10 @@ h6 {
 
 .pl-icon-left {
   padding-left: 48px !important;
+}
+
+.input-with-icon {
+  padding-left: 40px !important;
 }
 
 .input-dark:focus {
@@ -577,4 +567,12 @@ h6 {
 
 .float-animation {
   animation: float 3s ease-in-out infinite;
+}
+
+/* Responsive visibility utilities */
+@media (max-width: 768px) {
+  .hidden-mobile { display: none !important; }
+}
+@media (min-width: 769px) {
+  .mobile-only { display: none !important; }
 }

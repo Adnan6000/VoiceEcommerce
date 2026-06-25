@@ -15,7 +15,8 @@ const AdminCategories = () => {
         name: '',
         voice_alias: '',
         image: '',
-        description: ''
+        description: '',
+        subcategories: ''
     });
 
     const userInfo = JSON.parse(localStorage.getItem('userInfo'));
@@ -42,7 +43,8 @@ const AdminCategories = () => {
             name: category.name || '',
             voice_alias: category.voice_alias || '',
             image: category.image || '',
-            description: category.description || ''
+            description: category.description || '',
+            subcategories: category.subcategories ? category.subcategories.join(', ') : ''
         });
         setShowForm(true);
     };
@@ -51,12 +53,24 @@ const AdminCategories = () => {
         e.preventDefault();
         setLoading(true);
 
+        const subcategoriesArray = formData.subcategories
+            ? formData.subcategories.split(',').map(s => s.trim()).filter(s => s.length > 0)
+            : [];
+
+        const payload = {
+            name: formData.name,
+            voice_alias: formData.voice_alias,
+            image: formData.image,
+            description: formData.description,
+            subcategories: subcategoriesArray
+        };
+
         try {
             if (editingId) {
                 // Update
                 const { data } = await axios.put(
                     `${import.meta.env.VITE_BACKEND_URL}/api/categories/${editingId}`,
-                    formData,
+                    payload,
                     config
                 );
                 setCategories(categories.map(cat => cat._id === editingId ? data : cat));
@@ -65,14 +79,14 @@ const AdminCategories = () => {
                 // Create
                 const { data } = await axios.post(
                     `${import.meta.env.VITE_BACKEND_URL}/api/categories`,
-                    formData,
+                    payload,
                     config
                 );
                 setCategories([data, ...categories]);
                 alert('Category created successfully!');
             }
             // Reset
-            setFormData({ name: '', voice_alias: '', image: '', description: '' });
+            setFormData({ name: '', voice_alias: '', image: '', description: '', subcategories: '' });
             setEditingId(null);
             setShowForm(false);
         } catch (error) {
@@ -102,16 +116,16 @@ const AdminCategories = () => {
                 className="flex flex-col sm:flex-row sm:items-center justify-between gap-4"
             >
                 <div>
-                    <h1 className="text-3xl font-black text-white flex items-center gap-3">
-                        <FolderOpen size={28} className="text-amber-400" />
+                    <h1 className="text-3xl font-black text-slate-800 flex items-center gap-3">
+                        <FolderOpen size={28} className="text-amber-500" />
                         Categories
                     </h1>
-                    <p className="text-white/30 mt-1">Manage store categories and voice keywords</p>
+                    <p className="text-slate-500 mt-1">Manage store categories and voice keywords</p>
                 </div>
                 <button
                     onClick={() => {
                         setEditingId(null);
-                        setFormData({ name: '', voice_alias: '', image: '', description: '' });
+                        setFormData({ name: '', voice_alias: '', image: '', description: '', subcategories: '' });
                         setShowForm(!showForm);
                     }}
                     className="btn-primary px-6 py-3 text-sm font-bold flex items-center gap-2"
@@ -129,13 +143,13 @@ const AdminCategories = () => {
                         exit={{ opacity: 0, height: 0 }}
                         className="glass-card p-6 overflow-hidden"
                     >
-                        <h2 className="text-lg font-bold text-white mb-4">
+                        <h2 className="text-lg font-bold text-slate-800 mb-4">
                             {editingId ? 'Edit Category' : 'Create New Category'}
                         </h2>
                         <form onSubmit={handleFormSubmit} className="space-y-4">
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <div>
-                                    <label className="text-xs font-bold text-white/30 uppercase tracking-wider mb-2 block">Category Name *</label>
+                                    <label className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 block">Category Name *</label>
                                     <input
                                         type="text"
                                         required
@@ -146,7 +160,7 @@ const AdminCategories = () => {
                                     />
                                 </div>
                                 <div>
-                                    <label className="text-xs font-bold text-white/30 uppercase tracking-wider mb-2 block">Voice Alias (AI command match) *</label>
+                                    <label className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 block">Voice Alias (AI command match) *</label>
                                     <input
                                         type="text"
                                         required
@@ -157,7 +171,7 @@ const AdminCategories = () => {
                                     />
                                 </div>
                                 <div className="sm:col-span-2">
-                                    <label className="text-xs font-bold text-white/30 uppercase tracking-wider mb-2 block">Image URL</label>
+                                    <label className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 block">Image URL</label>
                                     <input
                                         type="text"
                                         value={formData.image}
@@ -167,7 +181,17 @@ const AdminCategories = () => {
                                     />
                                 </div>
                                 <div className="sm:col-span-2">
-                                    <label className="text-xs font-bold text-white/30 uppercase tracking-wider mb-2 block">Description</label>
+                                    <label className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 block">Subcategories (comma separated list)</label>
+                                    <input
+                                        type="text"
+                                        value={formData.subcategories}
+                                        onChange={(e) => setFormData({ ...formData, subcategories: e.target.value })}
+                                        className="input-dark text-sm"
+                                        placeholder="e.g. Shirts, T-Shirts, Hoodies, Sneakers"
+                                    />
+                                </div>
+                                <div className="sm:col-span-2">
+                                    <label className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 block">Description</label>
                                     <textarea
                                         value={formData.description}
                                         onChange={(e) => setFormData({ ...formData, description: e.target.value })}
@@ -220,24 +244,24 @@ const AdminCategories = () => {
                         >
                             <div>
                                 <div className="flex justify-between items-start mb-4">
-                                    <div className="w-12 h-12 rounded-xl bg-white/5 border border-white/10 overflow-hidden flex items-center justify-center">
+                                    <div className="w-12 h-12 rounded-xl bg-slate-50 border border-slate-200/60 overflow-hidden flex items-center justify-center">
                                         {cat.image ? (
                                             <img src={cat.image} alt={cat.name} className="w-full h-full object-cover" />
                                         ) : (
-                                            <ImageIcon size={20} className="text-white/20" />
+                                            <ImageIcon size={20} className="text-slate-450" />
                                         )}
                                     </div>
                                     <div className="flex items-center gap-2">
                                         <button
                                             onClick={() => handleEditClick(cat)}
-                                            className="p-1.5 rounded-lg hover:bg-white/5 text-white/30 hover:text-amber-400 transition-colors"
+                                            className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500 hover:text-amber-600 transition-colors"
                                             title="Edit Category"
                                         >
                                             <Edit2 size={16} />
                                         </button>
                                         <button
                                             onClick={() => handleDelete(cat._id)}
-                                            className="p-1.5 rounded-lg hover:bg-white/5 text-white/30 hover:text-red-400 transition-colors"
+                                            className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500 hover:text-red-600 transition-colors"
                                             title="Delete Category"
                                         >
                                             <Trash2 size={16} />
@@ -245,11 +269,23 @@ const AdminCategories = () => {
                                     </div>
                                 </div>
 
-                                <h3 className="text-xl font-bold text-white mb-1">{cat.name}</h3>
-                                <p className="text-[10px] bg-amber-400/10 text-amber-400 border border-amber-400/20 px-2 py-1 rounded-md inline-block font-mono mb-3">
+                                <h3 className="text-xl font-bold text-slate-800 mb-1">{cat.name}</h3>
+                                <p className="text-[10px] bg-amber-50 text-amber-700 border border-amber-200/50 px-2 py-1 rounded-md inline-block font-mono mb-3">
                                     Voice Alias: {cat.voice_alias}
                                 </p>
-                                <p className="text-white/40 text-xs line-clamp-3 leading-relaxed">
+                                {cat.subcategories && cat.subcategories.length > 0 && (
+                                    <div className="mb-3">
+                                        <span className="text-[10px] text-slate-500 uppercase font-bold tracking-wider block mb-1">Subcategories:</span>
+                                        <div className="flex flex-wrap gap-1">
+                                            {cat.subcategories.map(sub => (
+                                                <span key={sub} className="text-[10px] bg-slate-100 border border-slate-200 text-slate-700 font-medium px-2 py-0.5 rounded-full font-sans">
+                                                    {sub}
+                                                </span>
+                                            ))}
+                                        </div>
+                                    </div>
+                                )}
+                                <p className="text-slate-600 text-xs line-clamp-3 leading-relaxed">
                                     {cat.description || 'No description provided.'}
                                 </p>
                             </div>

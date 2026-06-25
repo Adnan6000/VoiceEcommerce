@@ -201,7 +201,7 @@ const OrderTracking = () => {
             Back to Home
           </button>
           <h1 className="text-3xl font-black text-white tracking-tight flex items-center gap-2.5">
-            <Truck className="text-[#E91E8C]" size={28} />
+            <Truck className="text-[#0F5132]" size={28} />
             Real-Time Order Tracking
           </h1>
           <p className="text-xs text-white/30">Enter your order ID below to check shipment status</p>
@@ -218,7 +218,7 @@ const OrderTracking = () => {
               value={orderId}
               onChange={(e) => setOrderId(e.target.value)}
               placeholder="e.g. 64b8f04bc7a1a0f9b3e100e4"
-              className="w-full bg-white/5 border border-[#F3C5D0] rounded-xl pl-12 pr-4 py-3 text-sm text-white focus:outline-none focus:border-[#E91E8C] transition-colors placeholder:text-white/20"
+              className="w-full bg-white/5 border border-[#E2E8F0] rounded-xl pl-12 pr-4 py-3 text-sm text-white focus:outline-none focus:border-[#0F5132] transition-colors placeholder:text-white/20"
             />
           </div>
           <button
@@ -245,22 +245,22 @@ const OrderTracking = () => {
           className="space-y-6"
         >
           {/* Main Info Card */}
-          <div className="glass-card p-6 border border-[#F3C5D0] bg-white flex flex-col md:flex-row md:items-center justify-between gap-6" style={{ borderRadius: '20px' }}>
+          <div className="glass-card p-6 border border-[#E2E8F0] bg-white flex flex-col md:flex-row md:items-center justify-between gap-6" style={{ borderRadius: '20px' }}>
             <div className="space-y-1.5">
-              <span className="text-[10px] font-bold text-[#E91E8C] tracking-widest uppercase">Order Receipt</span>
+              <span className="text-[10px] font-bold text-[#0F5132] tracking-widest uppercase">Order Receipt</span>
               <h2 className="text-xl font-black text-[#2D2D2D] truncate max-w-xs md:max-w-md">ID: {order._id}</h2>
-              <p className="text-xs text-[#7B5C6E] flex items-center gap-1.5">
+              <p className="text-xs text-[#475569] flex items-center gap-1.5">
                 <Calendar size={13} /> Placed on {new Date(order.createdAt).toLocaleDateString()}
               </p>
             </div>
             <div className="text-left md:text-right">
-              <p className="text-xs text-[#7B5C6E] uppercase tracking-widest font-bold">Total Bill</p>
+              <p className="text-xs text-[#475569] uppercase tracking-widest font-bold">Total Bill</p>
               <p className="text-2xl font-black grad-text">Rs. {order.totalPrice.toLocaleString()}</p>
             </div>
           </div>
 
           {/* Stepper Progress */}
-          <div className="glass-card p-6 md:p-8 border border-[#F3C5D0] bg-white" style={{ borderRadius: '20px' }}>
+          <div className="glass-card p-6 md:p-8 border border-[#E2E8F0] bg-white" style={{ borderRadius: '20px' }}>
             <div className="grid grid-cols-1 md:grid-cols-4 gap-6 relative">
               {steps.map((step, idx) => {
                 const status = getStepStatus(step.name);
@@ -271,7 +271,7 @@ const OrderTracking = () => {
                     <div
                       className={`w-12 h-12 rounded-full flex items-center justify-center border transition-all duration-300 ${
                         status === 'completed'
-                          ? 'bg-[#E91E8C]/10 border-[#E91E8C] text-[#E91E8C]'
+                          ? 'bg-[#0F5132]/10 border-[#0F5132] text-[#0F5132]'
                           : status === 'active'
                           ? 'bg-amber-400/10 border-amber-400 text-amber-400 animate-pulse'
                           : 'bg-white/5 border-white/10 text-white/20'
@@ -282,11 +282,11 @@ const OrderTracking = () => {
 
                     {/* Step name */}
                     <span className="text-xs font-bold text-[#2D2D2D] mt-3">{step.name}</span>
-                    <span className="text-[10px] text-[#7B5C6E] mt-1 max-w-[150px]">{step.desc}</span>
+                    <span className="text-[10px] text-[#475569] mt-1 max-w-[150px]">{step.desc}</span>
 
                     {/* Step Date */}
                     {step.date && (
-                      <span className="text-[9px] font-mono text-[#E91E8C]/50 mt-1.5">
+                      <span className="text-[9px] font-mono text-[#0F5132]/50 mt-1.5">
                         {new Date(step.date).toLocaleDateString()}
                       </span>
                     )}
@@ -295,32 +295,32 @@ const OrderTracking = () => {
               })}
 
               {/* Connecting line for stepper (Desktop only) */}
-              <div className="absolute top-6 left-6 right-6 h-0.5 bg-[#F3C5D0] -z-0 hidden md:block" />
+              <div className="absolute top-6 left-6 right-6 h-0.5 bg-[#E2E8F0] -z-0 hidden md:block" />
             </div>
           </div>
 
           {/* Courier & Shipping Details */}
           {order.trackingId && (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="glass-card p-6 border border-[#F3C5D0] bg-white flex items-start gap-4" style={{ borderRadius: '20px' }}>
-                <div className="w-10 h-10 rounded-xl bg-[#E91E8C]/10 border border-[#E91E8C]/20 flex items-center justify-center text-[#E91E8C] shrink-0">
+              <div className="glass-card p-6 border border-[#E2E8F0] bg-white flex items-start gap-4" style={{ borderRadius: '20px' }}>
+                <div className="w-10 h-10 rounded-xl bg-[#0F5132]/10 border border-[#0F5132]/20 flex items-center justify-center text-[#0F5132] shrink-0">
                   <Truck size={18} />
                 </div>
                 <div>
-                  <h4 className="text-xs font-bold text-[#7B5C6E] uppercase tracking-wider mb-1">Carrier Information</h4>
+                  <h4 className="text-xs font-bold text-[#475569] uppercase tracking-wider mb-1">Carrier Information</h4>
                   <p className="text-sm text-[#2D2D2D] font-bold">{order.courierService || 'TCS Express'}</p>
-                  <p className="text-xs text-[#7B5C6E] mt-1">
-                    Tracking ID: <span className="font-mono text-[#E91E8C] font-bold bg-[#E91E8C]/10 px-2 py-0.5 rounded">{order.trackingId}</span>
+                  <p className="text-xs text-[#475569] mt-1">
+                    Tracking ID: <span className="font-mono text-[#0F5132] font-bold bg-[#0F5132]/10 px-2 py-0.5 rounded">{order.trackingId}</span>
                   </p>
                 </div>
               </div>
 
-              <div className="glass-card p-6 border border-[#F3C5D0] bg-white flex items-start gap-4" style={{ borderRadius: '20px' }}>
+              <div className="glass-card p-6 border border-[#E2E8F0] bg-white flex items-start gap-4" style={{ borderRadius: '20px' }}>
                 <div className="w-10 h-10 rounded-xl bg-purple-400/10 border border-purple-400/20 flex items-center justify-center text-purple-400 shrink-0">
                   <MapPin size={18} />
                 </div>
                 <div>
-                  <h4 className="text-xs font-bold text-[#7B5C6E] uppercase tracking-wider mb-1">Current Status Log</h4>
+                  <h4 className="text-xs font-bold text-[#475569] uppercase tracking-wider mb-1">Current Status Log</h4>
                   <p className="text-sm text-[#2D2D2D] font-bold">
                     {order.isDelivered
                       ? 'Package Delivered Successfully'
@@ -328,7 +328,7 @@ const OrderTracking = () => {
                       ? 'In Transit to Destination'
                       : 'Processing Warehouse Dispatch'}
                   </p>
-                  <p className="text-xs text-[#7B5C6E] mt-1">
+                  <p className="text-xs text-[#475569] mt-1">
                     Estimated Time: {order.isDelivered ? 'Arrived' : '2-3 Business Days'}
                   </p>
                 </div>
@@ -338,14 +338,14 @@ const OrderTracking = () => {
 
           {/* Refund Section */}
           {order.refund ? (
-            <div className="glass-card p-6 border border-[#F3C5D0] bg-white flex flex-col gap-4" style={{ borderRadius: '20px' }}>
+            <div className="glass-card p-6 border border-[#E2E8F0] bg-white flex flex-col gap-4" style={{ borderRadius: '20px' }}>
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-[#E91E8C]/10 border border-[#E91E8C]/20 flex items-center justify-center text-[#E91E8C]">
+                <div className="w-10 h-10 rounded-xl bg-[#0F5132]/10 border border-[#0F5132]/20 flex items-center justify-center text-[#0F5132]">
                   <RotateCcw size={18} />
                 </div>
                 <div>
                   <h3 className="text-sm font-bold uppercase tracking-wider text-[#2D2D2D]">Refund Request Status</h3>
-                  <p className="text-xs text-[#7B5C6E]">Submitted on {new Date(order.refund.requestedAt || order.refund.createdAt || Date.now()).toLocaleDateString()}</p>
+                  <p className="text-xs text-[#475569]">Submitted on {new Date(order.refund.requestedAt || order.refund.createdAt || Date.now()).toLocaleDateString()}</p>
                 </div>
                 <span className={`ml-auto px-3 py-1 rounded-full text-xs font-bold ${
                   order.refund.status === 'Approved' || order.refund.status === 'Processed'
@@ -358,7 +358,7 @@ const OrderTracking = () => {
                 </span>
               </div>
               
-              <div className="border-t border-[#F3C5D0] pt-3 text-xs space-y-2 text-[#7B5C6E]">
+              <div className="border-t border-[#E2E8F0] pt-3 text-xs space-y-2 text-[#475569]">
                 <p><strong className="text-[#2D2D2D]">Reason:</strong> {order.refund.reason}</p>
                 <p><strong className="text-[#2D2D2D]">Refund Method:</strong> {order.refund.requestedMethod}</p>
                 {order.refund.adminNote && (
@@ -372,7 +372,7 @@ const OrderTracking = () => {
                     <strong className="text-[#2D2D2D] block mb-1">Uploaded Proofs:</strong>
                     <div className="flex flex-wrap gap-2">
                       {order.refund.proofImages.map((img, idx) => (
-                        <img key={idx} src={img.startsWith('http') ? img : `${import.meta.env.VITE_BACKEND_URL}${img}`} alt="Proof" className="w-16 h-16 object-cover rounded-lg border border-[#F3C5D0]" />
+                        <img key={idx} src={img.startsWith('http') ? img : `${import.meta.env.VITE_BACKEND_URL}${img}`} alt="Proof" className="w-16 h-16 object-cover rounded-lg border border-[#E2E8F0]" />
                       ))}
                     </div>
                   </div>
@@ -380,10 +380,10 @@ const OrderTracking = () => {
               </div>
             </div>
           ) : isRefundEligible() ? (
-            <div className="glass-card p-6 border border-[#F3C5D0] bg-white flex flex-col sm:flex-row items-center justify-between gap-4" style={{ borderRadius: '20px' }}>
+            <div className="glass-card p-6 border border-[#E2E8F0] bg-white flex flex-col sm:flex-row items-center justify-between gap-4" style={{ borderRadius: '20px' }}>
               <div className="space-y-1 text-left">
                 <h3 className="text-sm font-bold uppercase tracking-wider text-[#2D2D2D]">Need to Return?</h3>
-                <p className="text-xs text-[#7B5C6E]">
+                <p className="text-xs text-[#475569]">
                   You are eligible to request a refund for this order within {policy.returnWindowDays} days of delivery.
                 </p>
               </div>
@@ -396,25 +396,25 @@ const OrderTracking = () => {
               </button>
             </div>
           ) : order.isDelivered && policy ? (
-            <div className="glass-card p-6 border border-dashed border-[#F3C5D0] bg-white/50 text-center" style={{ borderRadius: '20px' }}>
-              <p className="text-xs text-[#7B5C6E]">
+            <div className="glass-card p-6 border border-dashed border-[#E2E8F0] bg-white/50 text-center" style={{ borderRadius: '20px' }}>
+              <p className="text-xs text-[#475569]">
                 The return window for this order has expired (Delivered more than {policy.returnWindowDays} days ago).
               </p>
             </div>
           ) : null}
 
           {/* Items Summary list */}
-          <div className="glass-card p-6 border border-[#F3C5D0] bg-white" style={{ borderRadius: '20px' }}>
+          <div className="glass-card p-6 border border-[#E2E8F0] bg-white" style={{ borderRadius: '20px' }}>
             <h3 className="text-sm font-bold uppercase tracking-wider text-[#2D2D2D] mb-4">Package Contents</h3>
-            <div className="divide-y divide-[#F3C5D0]">
+            <div className="divide-y divide-[#E2E8F0]">
               {order.items?.map((item, idx) => (
                 <div key={idx} className="flex items-center gap-4 py-3 first:pt-0 last:pb-0">
-                  <div className="w-14 h-14 rounded-xl overflow-hidden bg-slate-50 border border-[#F3C5D0] flex items-center justify-center shrink-0">
+                  <div className="w-14 h-14 rounded-xl overflow-hidden bg-slate-50 border border-[#E2E8F0] flex items-center justify-center shrink-0">
                     <img src={item.image} alt={item.name} className="w-full h-full object-cover" />
                   </div>
                   <div className="flex-grow min-w-0">
                     <p className="text-sm font-bold text-[#2D2D2D] truncate">{item.name}</p>
-                    <p className="text-xs text-[#7B5C6E] flex items-center gap-2 mt-0.5">
+                    <p className="text-xs text-[#475569] flex items-center gap-2 mt-0.5">
                       {item.color && <span>Color: {item.color}</span>}
                       {item.size && <span>Size: {item.size}</span>}
                       <span>Qty: {item.qty}</span>
@@ -433,22 +433,22 @@ const OrderTracking = () => {
       {/* Refund Modal */}
       {showRefundModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-          <div className="bg-white border border-[#F3C5D0] rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto shadow-2xl p-6 relative">
+          <div className="bg-white border border-[#E2E8F0] rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto shadow-2xl p-6 relative">
             <button
               onClick={() => setShowRefundModal(false)}
-              className="absolute top-4 right-4 text-[#7B5C6E] hover:text-[#2D2D2D] transition-colors"
+              className="absolute top-4 right-4 text-[#475569] hover:text-[#2D2D2D] transition-colors"
             >
               <span className="text-lg font-bold">&times;</span>
             </button>
             
             <h3 className="text-lg font-black text-[#2D2D2D] flex items-center gap-2 mb-4">
-              <RotateCcw className="text-[#E91E8C]" size={20} />
+              <RotateCcw className="text-[#0F5132]" size={20} />
               Submit Refund Request
             </h3>
             
             <form onSubmit={handleRefundSubmit} className="space-y-4">
               <div>
-                <label className="block text-xs font-bold text-[#7B5C6E] uppercase tracking-wider mb-1">
+                <label className="block text-xs font-bold text-[#475569] uppercase tracking-wider mb-1">
                   Reason for Return
                 </label>
                 <textarea
@@ -456,19 +456,19 @@ const OrderTracking = () => {
                   onChange={(e) => setRefundReason(e.target.value)}
                   rows={3}
                   placeholder="Please detail why you are requesting a refund..."
-                  className="w-full border border-[#F3C5D0] rounded-xl p-3 text-xs text-[#2D2D2D] focus:outline-none focus:border-[#E91E8C] transition-colors placeholder:text-[#A38F9D]"
+                  className="w-full border border-[#E2E8F0] rounded-xl p-3 text-xs text-[#2D2D2D] focus:outline-none focus:border-[#0F5132] transition-colors placeholder:text-[#A38F9D]"
                   required
                 />
               </div>
               
               <div>
-                <label className="block text-xs font-bold text-[#7B5C6E] uppercase tracking-wider mb-1">
+                <label className="block text-xs font-bold text-[#475569] uppercase tracking-wider mb-1">
                   Preferred Refund Method
                 </label>
                 <select
                   value={refundMethod}
                   onChange={(e) => setRefundMethod(e.target.value)}
-                  className="w-full border border-[#F3C5D0] bg-white rounded-xl p-3 text-xs text-[#2D2D2D] focus:outline-none focus:border-[#E91E8C] transition-colors"
+                  className="w-full border border-[#E2E8F0] bg-white rounded-xl p-3 text-xs text-[#2D2D2D] focus:outline-none focus:border-[#0F5132] transition-colors"
                 >
                   {policy?.refundMethods?.map((method, idx) => (
                     <option key={idx} value={method}>{method}</option>
@@ -477,7 +477,7 @@ const OrderTracking = () => {
               </div>
               
               <div>
-                <label className="block text-xs font-bold text-[#7B5C6E] uppercase tracking-wider mb-1 flex justify-between items-center">
+                <label className="block text-xs font-bold text-[#475569] uppercase tracking-wider mb-1 flex justify-between items-center">
                   <span>Proof Photos {policy?.requiresProof && <span className="text-red-500">*</span>}</span>
                   <span className="text-[10px] text-[#A38F9D] lowercase">(jpg, png, webp)</span>
                 </label>
@@ -492,7 +492,7 @@ const OrderTracking = () => {
                 />
                 <label
                   htmlFor="refund-file-upload"
-                  className="flex items-center justify-center border-2 border-dashed border-[#F3C5D0] hover:border-[#E91E8C] rounded-xl p-4 cursor-pointer text-xs text-[#7B5C6E] bg-slate-50 transition-colors"
+                  className="flex items-center justify-center border-2 border-dashed border-[#E2E8F0] hover:border-[#0F5132] rounded-xl p-4 cursor-pointer text-xs text-[#475569] bg-slate-50 transition-colors"
                 >
                   {uploading ? 'Uploading image...' : 'Click to Upload Proof Image'}
                 </label>
@@ -500,7 +500,7 @@ const OrderTracking = () => {
                 {proofImages.length > 0 && (
                   <div className="flex flex-wrap gap-2 mt-3">
                     {proofImages.map((img, idx) => (
-                      <div key={idx} className="relative w-16 h-16 rounded-lg border border-[#F3C5D0] overflow-hidden">
+                      <div key={idx} className="relative w-16 h-16 rounded-lg border border-[#E2E8F0] overflow-hidden">
                         <img src={img.startsWith('http') ? img : `${import.meta.env.VITE_BACKEND_URL}${img}`} alt="Uploaded proof" className="w-full h-full object-cover" />
                         <button
                           type="button"

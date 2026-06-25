@@ -86,10 +86,21 @@ const Register = () => {
                 initial={{ scale: 0 }}
                 animate={{ scale: 1 }}
                 transition={{ delay: 0.2, type: "spring", stiffness: 200 }}
-                className="w-16 h-16 bg-gradient-to-br from-green-400 to-cyan-500 rounded-2xl flex items-center justify-center mx-auto mb-5 shadow-lg shadow-green-500/30"
+                className="relative w-20 h-20 mx-auto mb-3"
               >
-                <Sparkles size={28} className="text-slate-900" />
+                <div className="absolute inset-0 bg-gradient-to-r from-[#F85606] to-[#D97706] rounded-2xl blur-md opacity-50" />
+                <img
+                  src="/logo.png"
+                  alt="VocoMart Logo"
+                  className="relative w-20 h-20 object-cover rounded-2xl border border-[#E2E8F0]/30 shadow-lg bg-white"
+                />
               </motion.div>
+              <h1 className="text-2xl font-black text-white tracking-tight flex items-center justify-center gap-1.5 mb-1">
+                Voco<span className="text-[#F85606]">Mart</span>
+              </h1>
+              <span className="block text-[10px] font-bold text-[#F85606] tracking-[0.2em] uppercase mb-5">
+                Premium Store
+              </span>
               <h2 className="text-3xl font-black text-white tracking-tight">Create Account</h2>
               <p className="text-white/30 mt-2 text-sm">Join VocoMart & experience voice shopping</p>
             </div>
@@ -122,6 +133,7 @@ const Register = () => {
                     placeholder="John Doe"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
+                    data-voice-field="name"
                   />
                 </div>
               </div>
@@ -142,6 +154,7 @@ const Register = () => {
                     placeholder="you@example.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
+                    data-voice-field="email"
                   />
                 </div>
               </div>

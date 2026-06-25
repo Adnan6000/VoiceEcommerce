@@ -1,268 +1,205 @@
-const { NlpManager } = require('node-nlp');
+/**
+ * VocoMart NLP Brain — v2
+ * Uses node-nlp for multilingual intent classification ONLY.
+ * Semantic extraction (price, brand, etc.) is handled separately in the pipeline.
+ * This keeps the NLP model small, fast, and accurate.
+ */
 
-const manager = new NlpManager({ languages: ['en'], forceNER: true });
+const { NlpManager } = require('node-nlp');
+const path = require('path');
+
+const MODEL_PATH = path.join(__dirname, 'vocomart-model.nlp');
+
+const manager = new NlpManager({
+  languages: ['en', 'ur'],
+  forceNER: true,
+  nlu: { useNoneFeature: true },
+  // Log only errors
+  log: false,
+});
 
 const trainVocoMartAI = async () => {
-    console.log("🧠 Initializing VocoMart AI Neural Network...");
+  console.log('🧠 Training VocoMart AI v2...');
 
-    // ==========================================
-    // 0. TEACHING ENTITIES (Color, Category)
-    // ==========================================
-    manager.addNamedEntityText('color', 'red', ['en'], ['red', 'crimson', 'maroon', 'ruby']);
-    manager.addNamedEntityText('color', 'blue', ['en'], ['blue', 'navy', 'azure', 'cyan', 'indigo']);
-    manager.addNamedEntityText('color', 'green', ['en'], ['green', 'olive', 'lime', 'emerald']);
-    manager.addNamedEntityText('color', 'black', ['en'], ['black', 'dark', 'charcoal']);
-    manager.addNamedEntityText('color', 'white', ['en'], ['white', 'light', 'snow']);
-    manager.addNamedEntityText('color', 'yellow', ['en'], ['yellow', 'gold', 'amber']);
+  // ─── FUZZY WORD ENTITIES ───────────────────────────────────────
+  // These fix audio transcription errors INSIDE the NLP layer
+  // The regex normalizer (in pipeline) fixes them BEFORE NLP too
+  manager.addNamedEntityText('nav_cart', 'cart', ['en'],
+    ['cart', 'card', 'basket', 'kart', 'cot', 'catch', 'boto', 'bodo', 'caught']);
+  manager.addNamedEntityText('nav_home', 'home', ['en'],
+    ['home', 'homepage', 'main page', 'store', 'shop']);
+  manager.addNamedEntityText('nav_checkout', 'checkout', ['en'],
+    ['checkout', 'check out', 'pay', 'payment', 'place order']);
 
-    manager.addNamedEntityText('category', 'electronics', ['en'], ['laptop', 'phone', 'mobile', 'electronics', 'headphones', 'computer', 'gadget', 'device']);
-    manager.addNamedEntityText('category', 'fashion', ['en'], ['shirt', 'shoes', 'fashion', 't-shirt', 'pants', 'clothing', 'apparel', 'dress', 'sneakers']);
-    manager.addNamedEntityText('category', 'groceries', ['en'], ['sugar', 'milk', 'grocery', 'food', 'bread', 'snacks']);
+  manager.addNamedEntityText('color_en', 'red',    ['en'], ['red','crimson','maroon','ruby','scarlet','laal']);
+  manager.addNamedEntityText('color_en', 'blue',   ['en'], ['blue','navy','azure','indigo','neela']);
+  manager.addNamedEntityText('color_en', 'green',  ['en'], ['green','olive','lime','emerald','sabz']);
+  manager.addNamedEntityText('color_en', 'black',  ['en'], ['black','charcoal','dark','kala']);
+  manager.addNamedEntityText('color_en', 'white',  ['en'], ['white','cream','ivory','safaid']);
+  manager.addNamedEntityText('color_en', 'pink',   ['en'], ['pink','rose','blush','gulabi']);
+  manager.addNamedEntityText('color_en', 'yellow', ['en'], ['yellow','gold','amber','peela']);
 
-    // ==========================================
-    // 1. TEACHING THE INTENTS 
-    // ==========================================
+  // ─── INTENT: GREETINGS ─────────────────────────────────────────
+  ['hello','hi','hey','good morning','good evening','salam','assalam o alaikum',
+   'hola','greetings','whats up','what is up','howdy'].forEach(d => {
+    manager.addDocument('en', d, 'greetings.hello');
+  });
+  manager.addAnswer('en', 'greetings.hello', 'Hello! Welcome to VocoMart. How can I help you today?');
 
-    // Intent: Greeting
-    manager.addDocument('en', 'hello', 'greetings.hello');
-    manager.addDocument('en', 'hi', 'greetings.hello');
-    manager.addDocument('en', 'hey', 'greetings.hello');
-    manager.addDocument('en', 'good morning', 'greetings.hello');
-    manager.addDocument('en', 'good evening', 'greetings.hello');
+  ['السلام علیکم','ہیلو','صبح بخیر','آداب','خوش آمدید'].forEach(d => {
+    manager.addDocument('ur', d, 'greetings.hello');
+  });
+  manager.addAnswer('ur', 'greetings.hello',
+    'السلام علیکم! وکومارٹ میں خوش آمدید۔ میں آپ کی کیسے مدد کر سکتا ہوں؟');
 
-    // Intent: Add to Cart
-    manager.addDocument('en', 'put this in my basket', 'cart.add');
-    manager.addDocument('en', 'add this item to my cart', 'cart.add');
-    manager.addDocument('en', 'I want to buy a laptop', 'cart.add');
-    manager.addDocument('en', 'grab me two pairs of shoes', 'cart.add');
-    manager.addDocument('en', 'add to cart', 'cart.add');
-    manager.addDocument('en', 'buy this', 'cart.add');
+  // ─── INTENT: CART ACTIONS ──────────────────────────────────────
+  // VIEW
+  const cartViewDocs = [
+    'go to cart','open cart','show my cart','view cart','take me to cart',
+    'open my basket','show basket','go to basket','show me card','open card',
+    'what is in my cart','what is in my basket','cart items',
+  ];
+  cartViewDocs.forEach(d => manager.addDocument('en', d, 'cart.view'));
+  manager.addAnswer('en', 'cart.view', 'Opening your shopping cart.');
 
-    // Intent: Search
-    manager.addDocument('en', 'show me electronics', 'search.product');
-    manager.addDocument('en', 'find red shirts', 'search.product');
-    manager.addDocument('en', 'search for headphones', 'search.product');
-    manager.addDocument('en', 'I want to buy a blue shirt', 'search.product');
-    manager.addDocument('en', 'do you have any black shoes', 'search.product');
-    manager.addDocument('en', 'show me cheap laptops under 50000', 'search.product');
-    manager.addDocument('en', 'looking for a phone', 'search.product');
-    manager.addDocument('en', 'search items', 'search.product');
+  // ADD
+  const cartAddDocs = [
+    'add to cart','put in cart','add this to cart','add this item to cart',
+    'add it to cart','put this in basket','add this to my basket',
+  ];
+  cartAddDocs.forEach(d => manager.addDocument('en', d, 'cart.add'));
+  manager.addAnswer('en', 'cart.add', 'Adding item to your cart.');
 
-    // Intent: Admin Dashboard Navigation
-    manager.addDocument('en', 'open the command center', 'admin.dashboard');
-    manager.addDocument('en', 'take me to the admin panel', 'admin.dashboard');
-    manager.addDocument('en', 'go to the admin panel', 'admin.dashboard');
-    manager.addDocument('en', 'go to admin command', 'admin.dashboard');
+  // CLEAR
+  ['clear cart','empty cart','delete all items from cart','remove everything from cart',
+   'wipe cart','clean cart'].forEach(d => manager.addDocument('en', d, 'cart.clear'));
+  manager.addAnswer('en', 'cart.clear', 'All items removed from your cart.');
 
-    // Intent: Admin Categories Navigation
-    manager.addDocument('en', 'show categories', 'admin.categories');
-    manager.addDocument('en', 'manage categories', 'admin.categories');
-    manager.addDocument('en', 'category panel', 'admin.categories');
-    manager.addDocument('en', 'open categories', 'admin.categories');
+  // CHECKOUT
+  ['proceed to checkout','checkout','i want to pay','take me to checkout',
+   'place order','finish shopping','complete purchase','buy now'].forEach(d => {
+    manager.addDocument('en', d, 'cart.checkout');
+  });
+  manager.addAnswer('en', 'cart.checkout', 'Taking you to checkout.');
 
-    // Intent: Order Checking
-    manager.addDocument('en', 'where is my order', 'order.status');
-    manager.addDocument('en', 'track my package', 'order.status');
-    manager.addDocument('en', 'when will my order arrive', 'order.status');
-    manager.addDocument('en', 'check my order', 'order.status');
-    manager.addDocument('en', 'order kahan hai', 'order.status');
-    manager.addDocument('en', 'mera order kahan hai', 'order.status');
-    manager.addDocument('en', 'order status', 'order.status');
-    manager.addDocument('en', 'order track karo', 'order.status');
+  // Urdu cart
+  ['کارٹ میں ڈالیں','شامل کریں','خریدیں'].forEach(d => manager.addDocument('ur', d, 'cart.add'));
+  manager.addAnswer('ur', 'cart.add', 'کارٹ میں شامل کیا جا رہا ہے۔');
+  ['کارٹ کھولیں','کارٹ دیکھیں'].forEach(d => manager.addDocument('ur', d, 'cart.view'));
+  manager.addAnswer('ur', 'cart.view', 'آپ کا کارٹ کھل رہا ہے۔');
+  ['چیک آؤٹ کریں','ادائیگی کریں'].forEach(d => manager.addDocument('ur', d, 'cart.checkout'));
+  manager.addAnswer('ur', 'cart.checkout', 'چیک آؤٹ صفحے پر جا رہے ہیں۔');
 
-    // Intent: Checkout
-    manager.addDocument('en', 'proceed to checkout', 'cart.checkout');
-    manager.addDocument('en', 'I want to pay', 'cart.checkout');
-    manager.addDocument('en', 'checkout my cart', 'cart.checkout');
-    manager.addDocument('en', 'finish shopping', 'cart.checkout');
-    manager.addDocument('en', 'checkout karo', 'cart.checkout');
-    manager.addDocument('en', 'payment karni hai', 'cart.checkout');
+  // ─── INTENT: NAVIGATION ────────────────────────────────────────
+  ['go to home','go to homepage','back to home','take me home','open homepage',
+   'main page','store front'].forEach(d => manager.addDocument('en', d, 'nav.home'));
+  manager.addAnswer('en', 'nav.home', 'Taking you to the homepage.');
 
-    // Intent: Store Report (Admin Only)
-    manager.addDocument('en', 'how is the store doing', 'admin.report');
-    manager.addDocument('en', 'give me a sales report', 'admin.report');
-    manager.addDocument('en', 'give me a sale report', 'admin.report'); 
-    manager.addDocument('en', 'what is our total revenue', 'admin.report');
-    manager.addDocument('en', 'store analytics', 'admin.report');
+  ['go to profile','open profile','my account','account settings','show my profile',
+   'open my account'].forEach(d => manager.addDocument('en', d, 'nav.profile'));
+  manager.addAnswer('en', 'nav.profile', 'Opening your profile.');
 
-    // Intent: Add New Product (Admin Only)
-    manager.addDocument('en', 'add a new product', 'admin.product.new');
-    manager.addDocument('en', 'create a new inventory item', 'admin.product.new');
-    manager.addDocument('en', 'I need to upload a product', 'admin.product.new');
+  ['show wishlist','my wishlist','saved items','my saved products','open wishlist',
+   'favourite items','liked products'].forEach(d => manager.addDocument('en', d, 'nav.wishlist'));
+  manager.addAnswer('en', 'nav.wishlist', 'Opening your wishlist.');
 
-    // Intent: Logout / Security
-    manager.addDocument('en', 'log me out', 'auth.logout');
-    manager.addDocument('en', 'sign me out', 'auth.logout');
-    manager.addDocument('en', 'close my session', 'auth.logout');
+  ['log me out','sign me out','logout','log out','close my session','end session',
+   'signout'].forEach(d => manager.addDocument('en', d, 'auth.logout'));
+  manager.addAnswer('en', 'auth.logout', 'Logging you out securely. Goodbye!');
 
-    // Intent: Clear Cart
-    manager.addDocument('en', 'empty my basket', 'cart.clear');
-    manager.addDocument('en', 'remove everything from my cart', 'cart.clear');
-    manager.addDocument('en', 'clear my cart', 'cart.clear');
-    manager.addDocument('en', 'prayer card', 'cart.clear'); // AI HACK
-    manager.addDocument('en', 'delete my cart', 'cart.clear');
+  ['login','log in','sign in','signin','open login'].forEach(d =>
+    manager.addDocument('en', d, 'auth.login'));
+  manager.addAnswer('en', 'auth.login', 'Opening sign in page.');
 
-    // Intent: Admin Profit & Loss
-    manager.addDocument('en', 'show profit and loss', 'admin.profitloss');
-    manager.addDocument('en', 'calculate profit', 'admin.profitloss');
-    manager.addDocument('en', 'what is our profit', 'admin.profitloss');
-    manager.addDocument('en', 'loss report', 'admin.profitloss');
-    manager.addDocument('en', 'financial status', 'admin.profitloss');
+  ['track my order','where is my order','order status','when will my order arrive',
+   'check my order','track package','order tracking'].forEach(d =>
+    manager.addDocument('en', d, 'order.status'));
+  manager.addAnswer('en', 'order.status', 'Fetching your latest order status.');
 
-    // Intent: Admin Users & Clients
-    manager.addDocument('en', 'manage clients', 'admin.users');
-    manager.addDocument('en', 'manage sellers', 'admin.users');
-    manager.addDocument('en', 'show users', 'admin.users');
-    manager.addDocument('en', 'client panel', 'admin.users');
+  // Urdu nav
+  ['لاگ آؤٹ','باہر نکلیں'].forEach(d => manager.addDocument('ur', d, 'auth.logout'));
+  manager.addAnswer('ur', 'auth.logout', 'آپ کا سیشن محفوظ طریقے سے بند کیا جا رہا ہے۔');
+  ['میرا آرڈر کہاں ہے','آرڈر ٹریک کریں'].forEach(d => manager.addDocument('ur', d, 'order.status'));
+  manager.addAnswer('ur', 'order.status', 'آپ کے آرڈر کی معلومات حاصل کر رہے ہیں۔');
 
-    // Intent: Admin Orders
-    manager.addDocument('en', 'manage orders', 'admin.orders');
-    manager.addDocument('en', 'show client orders', 'admin.orders');
-    manager.addDocument('en', 'orders page', 'admin.orders');
-    manager.addDocument('en', 'open admin orders', 'admin.orders');
-    manager.addDocument('en', 'customer orders', 'admin.orders');
-    manager.addDocument('en', 'go to orders', 'admin.orders');
+  // ─── INTENT: CHAT SUPPORT ──────────────────────────────────────
+  ['open chat','talk to support','customer support','need help','live support',
+   'chat support','connect to agent','speak to human'].forEach(d =>
+    manager.addDocument('en', d, 'chat.open'));
+  manager.addAnswer('en', 'chat.open', 'Connecting you to live support.');
 
-    // Intent: Admin Inventory & Stock
-    manager.addDocument('en', 'show inventory', 'admin.inventory');
-    manager.addDocument('en', 'manage stock', 'admin.inventory');
-    manager.addDocument('en', 'check stock levels', 'admin.inventory');
+  // ─── INTENT: PRODUCT SEARCH ───────────────────────────────────
+  // Keep these GENERIC — specific extraction is in the pipeline
+  // These train the model to recognize "search intent" from natural phrasing
+  const searchDocs = [
+    'show me laptops', 'find me a phone', 'search for headphones',
+    'do you have shoes', 'i want to buy a shirt', 'looking for a dress',
+    'i need earbuds', 'give me sneakers', 'can i get a laptop',
+    'what phones do you have', 'show electronics', 'find fashion items',
+    'i want clothes', 'best laptop for me', 'cheap phones available',
+    'i am going to a party i need clothes',
+    'i have a wedding show me dresses',
+    'need something for eid',
+    'gym wear please',
+    'show me winter collection',
+    'budget phones under 20000',
+    'premium laptop brands',
+    'latest dell laptop',
+    'best samsung phone',
+    'red shoes for men',
+    'blue dress for women',
+    'kids clothes',
+    'baby products',
+    // Urdu-English mix
+    'mujhe laptop chahiye', 'phone dikhao', 'shoes chahiye',
+    'kapray dikhao', 'sasta phone', 'best laptop kaun sa hai',
+  ];
+  searchDocs.forEach(d => manager.addDocument('en', d, 'search.product'));
+  manager.addAnswer('en', 'search.product', 'Searching VocoMart catalog for you.');
 
-    // Intent: Admin Suppliers
-    manager.addDocument('en', 'show suppliers', 'admin.suppliers');
-    manager.addDocument('en', 'manage suppliers', 'admin.suppliers');
-    manager.addDocument('en', 'supplier list', 'admin.suppliers');
+  // Urdu search
+  ['تلاش کریں','مجھے دکھائیں','سامان دیکھنا ہے','لیپ ٹاپ چاہیے','فون دکھاؤ',
+   'کپڑے دکھاؤ','جوتے چاہیے'].forEach(d => manager.addDocument('ur', d, 'search.product'));
+  manager.addAnswer('ur', 'search.product', 'وکومارٹ میں آپ کے لیے تلاش کر رہے ہیں۔');
 
-    // Intent: Admin Coupons & Discounts
-    manager.addDocument('en', 'create discount', 'admin.coupons');
-    manager.addDocument('en', 'show coupons', 'admin.coupons');
-    manager.addDocument('en', 'manage coupons', 'admin.coupons');
+  // ─── INTENT: ADMIN NAVIGATION ─────────────────────────────────
+  const adminDocs = [
+    ['go to admin','open admin panel','admin dashboard','command center','take me to admin'], 'admin.dashboard',
+    ['show orders','manage orders','order list','client orders','open orders'], 'admin.orders',
+    ['show products','manage products','product list','inventory','stock management'], 'admin.products',
+    ['add product','create product','new product','upload product','add new item'], 'admin.add_product',
+    ['manage categories','category list','open categories','edit categories'], 'admin.categories',
+    ['manage coupons','discount codes','promo codes','open coupons'], 'admin.coupons',
+    ['manage customers','user list','show customers','client list'], 'admin.customers',
+    ['revenue report','profit and loss','financial report','sales report','show profits',
+     'how is business','today earnings','monthly revenue'], 'admin.revenue',
+    ['manage delivery','shipping rates','delivery charges','update shipping'], 'admin.delivery',
+    ['manage chat','support inbox','chat inbox','open support'], 'admin.chat',
+  ];
 
-    // Intent: Admin Delivery Rates
-    manager.addDocument('en', 'manage delivery charges', 'admin.delivery');
-    manager.addDocument('en', 'shipping rates', 'admin.delivery');
-    manager.addDocument('en', 'delivery configuration', 'admin.delivery');
+  for (let i = 0; i < adminDocs.length; i += 2) {
+    const docs = adminDocs[i];
+    const intent = adminDocs[i + 1];
+    docs.forEach(d => manager.addDocument('en', d, intent));
+    manager.addAnswer('en', intent, `Opening admin ${intent.replace('admin.', '')} panel.`);
+  }
 
-    // Intent: Admin/User Chat
-    manager.addDocument('en', 'open support chat', 'chat.open');
-    manager.addDocument('en', 'read messages', 'chat.open');
-    manager.addDocument('en', 'contact support', 'chat.open');
-    manager.addDocument('en', 'talk to admin', 'chat.open');
-
-    // Intent: User Profile
-    manager.addDocument('en', 'open my profile', 'user.profile');
-    manager.addDocument('en', 'go to account settings', 'user.profile');
-    manager.addDocument('en', 'show my details', 'user.profile');
-    manager.addDocument('en', 'edit profile', 'user.profile');
-
-    // Intent: Wishlist
-    manager.addDocument('en', 'show my wishlist', 'user.wishlist');
-    manager.addDocument('en', 'open saved items', 'user.wishlist');
-    manager.addDocument('en', 'what did i save', 'user.wishlist');
-
-    // Intent: Sales & Discounts
-    manager.addDocument('en', 'show me sales', 'store.sale');
-    manager.addDocument('en', 'what is on discount', 'store.sale');
-    manager.addDocument('en', 'cheap items', 'store.sale');
-
-    // Intent: Tour Controls
-    manager.addDocument('en', 'start tour', 'tour.start');
-    manager.addDocument('en', 'show tour', 'tour.start');
-    manager.addDocument('en', 'help me', 'tour.start');
-    manager.addDocument('en', 'how to use', 'tour.start');
-    manager.addDocument('en', 'guided tour', 'tour.start');
-    manager.addDocument('en', 'stop tour', 'tour.stop');
-    manager.addDocument('en', 'exit tour', 'tour.stop');
-    manager.addDocument('en', 'start shopping', 'tour.stop');
-    manager.addDocument('en', 'close tour', 'tour.stop');
-    manager.addDocument('en', 'finish tour', 'tour.stop');
-    manager.addDocument('en', 'next', 'tour.next');
-    manager.addDocument('en', 'next step', 'tour.next');
-    manager.addDocument('en', 'continue', 'tour.next');
-    manager.addDocument('en', 'go next', 'tour.next');
-    manager.addDocument('en', 'forward', 'tour.next');
-    manager.addDocument('en', 'back', 'tour.prev');
-    manager.addDocument('en', 'previous step', 'tour.prev');
-    manager.addDocument('en', 'go back', 'tour.prev');
-    manager.addDocument('en', 'previous', 'tour.prev');
-
-    // Intent: Product Tabs
-    manager.addDocument('en', 'show reviews', 'product.tab.reviews');
-    manager.addDocument('en', 'open reviews', 'product.tab.reviews');
-    manager.addDocument('en', 'view reviews', 'product.tab.reviews');
-    manager.addDocument('en', 'product reviews', 'product.tab.reviews');
-    manager.addDocument('en', 'show specifications', 'product.tab.specifications');
-    manager.addDocument('en', 'open specifications', 'product.tab.specifications');
-    manager.addDocument('en', 'view specifications', 'product.tab.specifications');
-    manager.addDocument('en', 'technical details', 'product.tab.specifications');
-    manager.addDocument('en', 'show description', 'product.tab.description');
-    manager.addDocument('en', 'open description', 'product.tab.description');
-    manager.addDocument('en', 'view description', 'product.tab.description');
-    manager.addDocument('en', 'product details', 'product.tab.description');
-
-    // Intent: Wishlist Toggle
-    manager.addDocument('en', 'add to wishlist', 'product.wishlist');
-    manager.addDocument('en', 'save this item', 'product.wishlist');
-    manager.addDocument('en', 'wishlist this product', 'product.wishlist');
-    manager.addDocument('en', 'save product', 'product.wishlist');
-
-    // Intent: Reset / Clear Catalog Filters
-    manager.addDocument('en', 'clear filter', 'store.clear_filter');
-    manager.addDocument('en', 'clear search', 'store.clear_filter');
-    manager.addDocument('en', 'reset catalog', 'store.clear_filter');
-    manager.addDocument('en', 'clear filters', 'store.clear_filter');
-
-    // Intent: Assistant Toggle
-    manager.addDocument('en', 'toggle continuous', 'assistant.continuous');
-    manager.addDocument('en', 'continuous listening', 'assistant.continuous');
-    manager.addDocument('en', 'activate continuous mode', 'assistant.continuous');
-
-    // ==========================================
-    // 2. TEACHING THE ANSWERS
-    // ==========================================
-    manager.addAnswer('en', 'greetings.hello', 'Hello! Welcome to VocoMart. How can I help you today?');
-    manager.addAnswer('en', 'cart.add', 'Adding the item to your cart now.');
-    manager.addAnswer('en', 'search.product', 'Searching the VocoMart catalog for you.');
-    manager.addAnswer('en', 'admin.dashboard', 'Accessing Admin Command Center. Verifying credentials.');
-    manager.addAnswer('en', 'order.status', 'Let me pull up your recent order history.');
-    manager.addAnswer('en', 'cart.checkout', 'Taking you to the checkout page.');
-    
-    // NEW ANSWERS
-    manager.addAnswer('en', 'admin.report', 'Calculating live store metrics now, sir.');
-    manager.addAnswer('en', 'admin.product.new', 'Opening the inventory creation terminal.');
-    manager.addAnswer('en', 'auth.logout', 'Ending your session safely. Goodbye.');
-    manager.addAnswer('en', 'cart.clear', 'I have removed all items from your shopping cart.');
-    
-    // OMNI-VOICE ANSWERS
-    manager.addAnswer('en', 'admin.inventory', 'Accessing inventory management.');
-    manager.addAnswer('en', 'admin.suppliers', 'Loading supplier database.');
-    manager.addAnswer('en', 'admin.coupons', 'Opening discount and coupon manager.');
-    manager.addAnswer('en', 'admin.delivery', 'Accessing delivery rate configurations.');
-    manager.addAnswer('en', 'admin.categories', 'Opening the categories management panel.');
-    manager.addAnswer('en', 'admin.orders', 'Opening the store orders management module.');
-    manager.addAnswer('en', 'chat.open', 'Connecting you to the live support module.');
-
-    // ADVANCED USER ANSWERS
-    manager.addAnswer('en', 'user.profile', 'Opening your profile settings.');
-    manager.addAnswer('en', 'user.wishlist', 'Loading your wishlisted items.');
-    manager.addAnswer('en', 'store.sale', 'Here are the best discounts available right now.');
-
-    // TOUR & PRODUCT CONTROLS ANSWERS
-    manager.addAnswer('en', 'tour.start', 'Starting the guided tour. Let me walk you through VocoMart.');
-    manager.addAnswer('en', 'tour.stop', 'Tour closed. Let me know if you need anything else.');
-    manager.addAnswer('en', 'tour.next', 'Moving to the next step.');
-    manager.addAnswer('en', 'tour.prev', 'Going back to the previous step.');
-    manager.addAnswer('en', 'product.tab.reviews', 'Opening customer reviews.');
-    manager.addAnswer('en', 'product.tab.specifications', 'Opening product specifications.');
-    manager.addAnswer('en', 'product.tab.description', 'Opening product description.');
-    manager.addAnswer('en', 'product.wishlist', 'Toggling this item in your wishlist.');
-    manager.addAnswer('en', 'store.clear_filter', 'Resetting catalog search and filters.');
-    manager.addAnswer('en', 'assistant.continuous', 'Toggling continuous listening mode.');
-
-    // Train and save the model
-    await manager.train();
-    manager.save();
-    console.log("✅ VocoMart AI is fully trained with advanced intents and ready for commands!");
+  // ─── TRAIN ─────────────────────────────────────────────────────
+  await manager.train();
+  await manager.save(MODEL_PATH);
+  console.log('✅ VocoMart AI v2 trained and saved.');
 };
 
-module.exports = { manager, trainVocoMartAI };
+// Load pre-trained model if it exists, else train fresh
+const initializeNLP = async () => {
+  const fs = require('fs');
+  if (fs.existsSync(MODEL_PATH)) {
+    console.log('📦 Loading pre-trained VocoMart AI model...');
+    await manager.load(MODEL_PATH);
+    console.log('✅ Model loaded.');
+  } else {
+    await trainVocoMartAI();
+  }
+};
+
+module.exports = { manager, trainVocoMartAI, initializeNLP };

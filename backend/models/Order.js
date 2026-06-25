@@ -45,6 +45,9 @@ const orderSchema = mongoose.Schema({
     },
     // --- Shipping & Logistics (Transparency) ---
     shippingAddress: { // The address for this specific order
+        name: { type: String },
+        email: { type: String },
+        phone: { type: String },
         address: { type: String, required: true },
         city: { type: String, required: true },
         postalCode: { type: String, required: true },
@@ -91,6 +94,25 @@ const orderSchema = mongoose.Schema({
     },
     shippedAt: {
         type: Date,
+    },
+    statusHistory: [{
+        status: { type: String },
+        updatedAt: { type: Date, default: Date.now },
+        note: { type: String }
+    }],
+    couponCode: {
+        type: String
+    },
+    couponDiscount: {
+        type: Number,
+        default: 0
+    },
+    subtotal: {
+        type: Number
+    },
+    shippingCost: {
+        type: Number,
+        default: 0
     }
 },{
         timestamps: true,

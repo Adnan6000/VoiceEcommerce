@@ -1,36 +1,76 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Mic, MicOff, Loader2, Zap, Radio } from 'lucide-react';
+import { Mic, MicOff, Loader2, Zap, Radio, Globe } from 'lucide-react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
-import { addToCart } from '../redux/cartSlice';
+import { addToCart, clearCart } from '../redux/cartSlice';
+import { useCartDrawer } from '../context/CartDrawerContext';
 import axios from 'axios';
 
 const VoiceAssistant = () => {
+    const { setIsCartOpen } = useCartDrawer();
     const [isListening, setIsListening] = useState(false);
     const [isThinking, setIsThinking] = useState(false);
-    const [isContinuousMode, setIsContinuousMode] = useState(false); // Continuous mode
+    const [isContinuousMode, setIsContinuousMode] = useState(false);
     const [transcript, setTranscript] = useState('');
     const [aiResponse, setAiResponse] = useState('');
     const [showBubble, setShowBubble] = useState(false);
+    const [language, setLanguage] = useState('en-US'); // Language setting: 'en-US', 'ur-PK', 'hi-IN'
+    const [isFormFilling, setIsFormFilling] = useState(false);
+    const [formField, setFormField] = useState(null); // Which form field to fill
     
     const recognitionRef = useRef(null);
     const transcriptRef = useRef('');
     const isContinuousModeRef = useRef(false);
+    const languageRef = useRef(language);
 
     const navigate = useNavigate();
     const dispatch = useDispatch();
     const userInfo = JSON.parse(localStorage.getItem('userInfo'));
 
-    // Keep transcript ref in sync
+    // Keep refs in sync
     useEffect(() => {
         transcriptRef.current = transcript;
     }, [transcript]);
 
-    // Keep continuous mode ref in sync
     useEffect(() => {
         isContinuousModeRef.current = isContinuousMode;
     }, [isContinuousMode]);
+
+    useEffect(() => {
+        languageRef.current = language;
+    }, [language]);
+
+    // Greet user on first load - new vs returning customer
+    useEffect(() => {
+        if (!userInfo) return;
+        
+        const lastVisit = localStorage.getItem('lastVisit');
+        const now = Date.now();
+        
+        if (!lastVisit || (now - parseInt(lastVisit)) > 24 * 60 * 60 * 1000) {
+            // New or returning customer (after 24 hours)
+            const greeting = userInfo.isAdmin 
+                ? `Welcome back, Administrator ${userInfo.name}. Command Center ready.`
+                : `Welcome back, ${userInfo.name}! How can VocoMart help you today?`;
+            
+            setTimeout(() => {
+                speakText(greeting);
+            }, 1500);
+        }
+        
+        localStorage.setItem('lastVisit', now.toString());
+    }, []);
+
+    // Speech synthesis helper
+    const speakText = (text) => {
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.rate = 1.0;
+        utterance.pitch = 0.95;
+        utterance.lang = language;
+        window.speechSynthesis.speak(utterance);
+    };
 
     useEffect(() => {
         const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -40,7 +80,7 @@ const VoiceAssistant = () => {
         }
 
         const recognition = new SpeechRecognition();
-        recognition.lang = 'en-US';
+        recognition.lang = language;
         recognition.interimResults = false;
         recognition.maxAlternatives = 1;
 
@@ -51,9 +91,7 @@ const VoiceAssistant = () => {
 
         recognition.onerror = (event) => {
             console.error("Speech recognition error:", event.error);
-            if (event.error === 'no-speech') {
-                // Ignore silent timeouts
-            } else {
+            if (event.error !== 'no-speech') {
                 setIsListening(false);
             }
         };
@@ -61,15 +99,12 @@ const VoiceAssistant = () => {
         recognition.onend = () => {
             setIsListening(false);
             
-            // Only auto-hide transcription bubble if we are not processing a response
             if (!isThinking && !aiResponse) {
                 setTimeout(() => {
-                    // Only hide if we aren't displaying AI response/thinking
                     if (!isThinking && !aiResponse) setShowBubble(false);
                 }, 2000);
             }
 
-            // Auto-restart if Continuous Mode is active and not currently speaking
             if (isContinuousModeRef.current && !window.speechSynthesis.speaking) {
                 setTimeout(() => {
                     if (isContinuousModeRef.current) {
@@ -83,15 +118,19 @@ const VoiceAssistant = () => {
             const commandText = event.results[0][0].transcript;
             setTranscript(commandText);
             
-            // Check if Chat Window is open
+            // Check if we're in form filling mode
+            if (isFormFilling && formField) {
+                handleFormFilling(commandText, formField);
+                return;
+            }
+            
             const isChatOpen = document.getElementById('vocomart-chat-window') !== null;
             
             if (isChatOpen) {
-                // If user says close chat / exit support
-                if (/close chat|close support|exit chat|stop chat|exit support/i.test(commandText)) {
+                if (/close chat|close support|exit chat|stop chat|exit support|بند کریں|بند/i.test(commandText)) {
                     setIsThinking(true);
                     setShowBubble(true);
-                    setAiResponse("Closing support chat.");
+                    setAiResponse(language.startsWith('ur') ? "سپورٹ چیٹ بند کیا جا رہا ہے۔" : "Closing support chat.");
                     
                     const closeBtn = document.querySelector('.chat-widget-close-btn');
                     if (closeBtn) closeBtn.click();
@@ -105,17 +144,13 @@ const VoiceAssistant = () => {
                     return;
                 }
                 
-                // Transcribe and send message to support chat
                 setIsThinking(true);
                 setShowBubble(true);
-                setAiResponse("Transcribed to support chat.");
+                setAiResponse(language.startsWith('ur') ? "سپورٹ چیٹ میں بھیجا جا رہا ہے۔" : "Sent to support chat.");
                 
                 window.dispatchEvent(new CustomEvent('voice-send-message', { detail: { text: commandText } }));
                 
-                window.speechSynthesis.cancel();
-                const utterance = new SpeechSynthesisUtterance("Sent to support chat.");
-                utterance.rate = 1.1;
-                window.speechSynthesis.speak(utterance);
+                speakText(language.startsWith('ur') ? "سپورٹ چیٹ میں بھیجا جا رہا ہے۔" : "Sent to support chat.");
                 
                 setTimeout(() => {
                     setIsThinking(false);
@@ -129,7 +164,6 @@ const VoiceAssistant = () => {
             setIsThinking(true);
             setShowBubble(true);
             
-            // Send to NLP Backend
             processCommand(commandText);
         };
 
@@ -138,9 +172,74 @@ const VoiceAssistant = () => {
         return () => {
             if (recognitionRef.current) recognitionRef.current.stop();
         };
+    }, [language, isFormFilling, formField]);
+
+    // Handle voice form filling
+    const handleFormFilling = (commandText, fieldType) => {
+        try {
+            let value = commandText.trim();
+            
+            if (fieldType === 'email') {
+                // Basic email validation
+                if (!value.includes('@')) {
+                    speakText('Please provide a valid email address');
+                    setAiResponse('Please provide a valid email address');
+                    return;
+                }
+            } else if (fieldType === 'phone') {
+                // Extract numbers
+                value = commandText.replace(/\D/g, '');
+                if (value.length < 10) {
+                    speakText('Please provide a valid phone number');
+                    setAiResponse('Please provide a valid phone number');
+                    return;
+                }
+            } else if (fieldType === 'name') {
+                // Remove numbers and special chars
+                value = commandText.replace(/[0-9]/g, '').trim();
+                if (value.length < 2) {
+                    speakText('Please provide a valid name');
+                    setAiResponse('Please provide a valid name');
+                    return;
+                }
+            }
+            
+            // Fill the form field
+            const input = document.querySelector(`input[data-voice-field="${fieldType}"]`);
+            if (input) {
+                input.value = value;
+                input.dispatchEvent(new Event('input', { bubbles: true }));
+                input.dispatchEvent(new Event('change', { bubbles: true }));
+                
+                speakText(`Got it, ${value}. Ready for the next field.`);
+                setAiResponse(`Filled: ${value}`);
+                setIsFormFilling(false);
+                setFormField(null);
+            }
+        } catch (error) {
+            console.error('Form filling error:', error);
+            speakText('Error filling form. Please try again.');
+        }
+    };
+
+    // Detect form fields and enable voice filling
+    useEffect(() => {
+        const handleFormFocus = (e) => {
+            if (e.target.dataset.voiceField) {
+                setFormField(e.target.dataset.voiceField);
+                setIsFormFilling(true);
+                setShowBubble(true);
+                const fieldName = e.target.placeholder || e.target.dataset.voiceField;
+                speakText(`Please say your ${fieldName}`);
+                setAiResponse(`Listening for ${fieldName}...`);
+            }
+        };
+        
+        document.addEventListener('focus', handleFormFocus, true);
+        return () => document.removeEventListener('focus', handleFormFocus, true);
     }, []);
 
-    // Listen for custom request to wake up mic (e.g. from Guided Tour)
+    // Listen for custom request to wake up mic
     useEffect(() => {
         const handleListenRequest = () => {
             if (!isListening) {
@@ -178,6 +277,20 @@ const VoiceAssistant = () => {
         }
     };
 
+    const toggleLanguage = () => {
+        const languages = ['en-US', 'ur-PK', 'hi-IN'];
+        const currentIndex = languages.indexOf(language);
+        const nextLanguage = languages[(currentIndex + 1) % languages.length];
+        setLanguage(nextLanguage);
+        speakText(
+            nextLanguage === 'ur-PK' 
+                ? 'اردو منتخب کیا گیا'
+                : nextLanguage === 'hi-IN'
+                ? 'हिंदी चुना गया'
+                : 'English selected'
+        );
+    };
+
     // Auto-restart continuous mode after speaking finishes
     useEffect(() => {
         if (!isContinuousMode) return;
@@ -197,7 +310,7 @@ const VoiceAssistant = () => {
             const config = currentUserInfo ? { headers: { Authorization: `Bearer ${currentUserInfo.token}` } } : {};
             const { data } = await axios.post(
                 `${import.meta.env.VITE_BACKEND_URL}/api/ai/command`,
-                { command: commandText },
+                { command: commandText, language: language },
                 config
             );
 
@@ -205,27 +318,19 @@ const VoiceAssistant = () => {
             setAiResponse(data.reply);
             
             // Speak response
-            window.speechSynthesis.cancel();
-            const utterance = new SpeechSynthesisUtterance(data.reply);
-            utterance.rate = 1.05;
-            utterance.pitch = 0.95;
-            
-            utterance.onend = () => {
-                if (isContinuousModeRef.current && !isListening) {
-                    try { recognitionRef.current?.start(); } catch(e) {}
-                }
-            };
-            
-            window.speechSynthesis.speak(utterance);
+            speakText(data.reply);
 
             // Execute Actions
             if (data.action === "NAVIGATE") {
                 const targetUrl = data.url || data.path;
                 if (targetUrl) {
                     setIsListening(false);
-                    navigate(targetUrl);
+                    if (targetUrl === '/cart') {
+                        setIsCartOpen(true);
+                    } else {
+                        navigate(targetUrl);
+                    }
                     
-                    // Dispatch custom routing completion event
                     setTimeout(() => {
                         const event = new CustomEvent('voice-action', { detail: data.payload });
                         window.dispatchEvent(event);
@@ -251,11 +356,13 @@ const VoiceAssistant = () => {
                 localStorage.removeItem('userInfo');
                 setTimeout(() => { window.location.href = '/login'; }, 2000);
             } else if (data.action === "CLEAR_CART") {
-                localStorage.removeItem('cartItems');
-                setTimeout(() => { window.location.reload(); }, 1500);
+                dispatch(clearCart());
             } else if (data.action === "OPEN_CHAT") {
                 const chatBtn = document.querySelector('.chat-widget-toggle');
                 if (chatBtn) chatBtn.click();
+            } else if (data.action === "VOICE_FORM_FILL") {
+                setFormField(data.fieldType);
+                setIsFormFilling(true);
             } else if (data.action === "TRIGGER_EVENT") {
                 const event = new CustomEvent('voice-action', { detail: data.payload });
                 window.dispatchEvent(event);
@@ -263,7 +370,6 @@ const VoiceAssistant = () => {
                 setIsContinuousMode(prev => !prev);
             }
 
-            // Hide bubble after a few seconds
             setTimeout(() => {
                 setShowBubble(false);
                 setTranscript('');
@@ -273,7 +379,11 @@ const VoiceAssistant = () => {
         } catch (error) {
             console.error("AI processing error:", error);
             setIsThinking(false);
-            setAiResponse("My neural network is currently offline.");
+            const errorMsg = language.startsWith('ur') 
+                ? "معافی چاہتا ہوں، میں آفلائن ہوں۔ براہ کرم دوبارہ کوشش کریں۔"
+                : "My neural network is currently offline. Please try again.";
+            setAiResponse(errorMsg);
+            speakText(errorMsg);
             setTimeout(() => setShowBubble(false), 3000);
         }
     };
@@ -286,21 +396,21 @@ const VoiceAssistant = () => {
                         initial={{ opacity: 0, y: 10, scale: 0.9 }}
                         animate={{ opacity: 1, y: 0, scale: 1 }}
                         exit={{ opacity: 0, y: 10, scale: 0.9 }}
-                        className="mb-4 bg-white/95 backdrop-blur-xl border border-[#F3C5D0] p-4 rounded-2xl max-w-xs shadow-2xl shadow-[#E91E8C]/5"
+                        className="mb-4 bg-white/95 backdrop-blur-xl border border-[#E2E8F0] p-4 rounded-2xl max-w-xs shadow-2xl shadow-[#0F5132]/5"
                     >
                         {transcript && (
-                            <p className="text-[#7B5C6E] text-sm italic mb-2">"{transcript}"</p>
+                            <p className="text-[#475569] text-sm italic mb-2">"{transcript}"</p>
                         )}
                         {isThinking && (
-                            <div className="flex items-center gap-2 text-[#E91E8C] text-sm font-bold">
+                            <div className="flex items-center gap-2 text-[#0F5132] text-sm font-bold">
                                 <Loader2 size={16} className="animate-spin" /> Processing...
                             </div>
                         )}
                         {aiResponse && (
-                            <p className="text-[#E91E8C] text-sm font-bold">{aiResponse}</p>
+                            <p className="text-[#0F5132] text-sm font-bold">{aiResponse}</p>
                         )}
                         {isContinuousMode && (
-                             <div className="mt-2 text-[10px] text-[#B07CC6] uppercase font-bold flex items-center gap-1">
+                             <div className="mt-2 text-[10px] text-[#F59E0B] uppercase font-bold flex items-center gap-1">
                                  <Radio size={10} className="animate-pulse" /> Continuous Listening Active
                              </div>
                         )}
@@ -309,6 +419,17 @@ const VoiceAssistant = () => {
             </AnimatePresence>
 
             <div className="flex flex-col gap-2 items-center">
+                {/* Language Toggle Button */}
+                <motion.button
+                    whileHover={{ scale: 1.1 }}
+                    whileTap={{ scale: 0.9 }}
+                    onClick={toggleLanguage}
+                    className="w-10 h-10 rounded-full flex items-center justify-center shadow-lg bg-white border border-[#E2E8F0] text-[#475569]/80 hover:text-[#0F5132] transition-all duration-300"
+                    title={`Language: ${language === 'en-US' ? 'English' : language === 'ur-PK' ? 'اردو' : 'हिंदी'}`}
+                >
+                    <Globe size={18} />
+                </motion.button>
+
                 {/* Continuous Mode Toggle Button */}
                 <motion.button
                     whileHover={{ scale: 1.1 }}
@@ -316,8 +437,8 @@ const VoiceAssistant = () => {
                     onClick={toggleContinuousMode}
                     className={`w-10 h-10 rounded-full flex items-center justify-center shadow-lg transition-all duration-300 ${
                         isContinuousMode
-                            ? 'bg-[#C9A7D4] text-[#2D2D2D] shadow-[#C9A7D4]/50'
-                            : 'bg-white border border-[#F3C5D0] text-[#7B5C6E]/80 hover:text-[#E91E8C]'
+                            ? 'bg-[#D97706] text-[#2D2D2D] shadow-[#D97706]/50'
+                            : 'bg-white border border-[#E2E8F0] text-[#475569]/80 hover:text-[#0F5132]'
                     }`}
                     title="Toggle Continuous Listening Mode"
                 >
@@ -333,7 +454,7 @@ const VoiceAssistant = () => {
                     className={`relative w-16 h-16 rounded-full flex items-center justify-center shadow-2xl transition-all duration-300 ${
                         isListening 
                             ? 'bg-red-500 text-white shadow-red-500/50 pulse-ring' 
-                            : 'bg-gradient-to-tr from-[#E91E8C] to-[#C9A7D4] text-white shadow-[#E91E8C]/20'
+                            : 'bg-gradient-to-tr from-[#0F5132] to-[#D97706] text-white shadow-[#0F5132]/20'
                     }`}
                 >
                     {isListening ? (
@@ -344,7 +465,7 @@ const VoiceAssistant = () => {
                     
                     {/* GLOWING RINGS */}
                     {!isListening && (
-                        <div className="absolute inset-0 rounded-full border-2 border-dashed border-[#E91E8C] animate-[spin_4s_linear_infinite] opacity-50" />
+                        <div className="absolute inset-0 rounded-full border-2 border-dashed border-[#0F5132] animate-[spin_4s_linear_infinite] opacity-50" />
                     )}
                 </motion.button>
             </div>

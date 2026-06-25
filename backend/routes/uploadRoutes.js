@@ -19,7 +19,8 @@ if (storageType === 'cloudinary') {
     cloudinary: cloudinary,
     params: {
       folder: 'vocomart_products',
-      allowedFormats: ['jpg', 'jpeg', 'png', 'webp'],
+      allowedFormats: ['jpg', 'jpeg', 'png', 'webp', 'mp4', 'mov', 'webm'],
+      resource_type: 'auto'
     },
   });
 } else {
@@ -36,13 +37,13 @@ if (storageType === 'cloudinary') {
 
 // File filter (same for both)
 const fileFilter = (req, file, cb) => {
-  const filetypes = /jpg|jpeg|png|webp/;
+  const filetypes = /jpg|jpeg|png|webp|mp4|mov|webm|avi|mkv/;
   const extname = filetypes.test(path.extname(file.originalname).toLowerCase());
   const mimetype = filetypes.test(file.mimetype);
   if (extname && mimetype) {
     return cb(null, true);
   } else {
-    cb(new Error('Images only! (jpg, jpeg, png, webp)'));
+    cb(new Error('Images and videos only! (jpg, jpeg, png, webp, mp4, mov, webm)'));
   }
 };
 

@@ -3,7 +3,12 @@ const mongoose = require('mongoose');
 const bannerSchema = mongoose.Schema({
     imageUrl: {
         type: String,
-        required: true
+        required: false
+    },
+    videoUrl: {
+        type: String,
+        required: false,
+        default: ''
     },
     title: {
         type: String,

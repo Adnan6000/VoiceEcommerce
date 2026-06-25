@@ -254,14 +254,14 @@ const AdminDashboard = () => {
             <motion.div
                 initial={{ opacity: 0, y: -20 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[#F3C5D0] pb-6"
+                className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[#E2E8F0] pb-6"
             >
                 <div>
                     <h1 className="text-3xl font-black text-[#2D2D2D] flex items-center gap-3">
-                        <BarChart3 size={28} className="text-[#E91E8C]" />
+                        <BarChart3 size={28} className="text-[#0F5132]" />
                         Dashboard Overview
                     </h1>
-                    <p className="text-[#7B5C6E] mt-1 font-medium">Welcome back, Administrator</p>
+                    <p className="text-[#475569] mt-1 font-medium">Welcome back, Administrator</p>
                 </div>
                 <div className="flex flex-wrap items-center gap-3">
                     <button 
@@ -273,7 +273,7 @@ const AdminDashboard = () => {
                     </button>
                     <button 
                         onClick={exportEmailsCSV}
-                        className="btn-secondary px-5 py-2.5 flex items-center gap-2 text-sm border border-[#F3C5D0] cursor-pointer"
+                        className="btn-secondary px-5 py-2.5 flex items-center gap-2 text-sm border border-[#E2E8F0] cursor-pointer"
                     >
                         <Users size={16} />
                         Export Customer Emails
@@ -289,10 +289,10 @@ const AdminDashboard = () => {
                         initial={{ opacity: 0, y: 20 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ delay: i * 0.1 }}
-                        className="bg-white border border-[#F3C5D0] rounded-[14px] p-[20px] min-h-[120px] shadow-[0_4px_16px_rgba(233,30,99,0.08)] flex flex-col justify-between hover:scale-[1.02] transition-transform"
+                        className="bg-white border border-[#E2E8F0] rounded-[14px] p-[20px] min-h-[120px] shadow-[0_4px_16px_rgba(233,30,99,0.08)] flex flex-col justify-between hover:scale-[1.02] transition-transform"
                     >
                         <div className="flex items-start justify-between">
-                            <div className="w-12 h-12 rounded-[12px] bg-[#E91E8C] flex items-center justify-center badge text-white">
+                            <div className="w-12 h-12 rounded-[12px] bg-[#0F5132] flex items-center justify-center badge text-white">
                                 <stat.icon size={22} className="text-white" />
                             </div>
                             <span className="flex items-center gap-1 text-[13px] font-semibold text-[#16a34a] badge bg-[#16a34a]/10 px-2 py-1 rounded-[20px]">
@@ -302,7 +302,7 @@ const AdminDashboard = () => {
                         </div>
                         <div className="mt-3">
                             <h3 className="text-[28px] font-bold text-[#2D2D2D] leading-none mb-1">{stat.value}</h3>
-                            <p className="text-[14px] font-medium text-[#7B5C6E]">{stat.label}</p>
+                            <p className="text-[14px] font-medium text-[#475569]">{stat.label}</p>
                         </div>
                     </motion.div>
                 ))}
@@ -315,13 +315,13 @@ const AdminDashboard = () => {
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: 0.4 }}
-                    className="bg-white border border-[#F3C5D0] rounded-[14px] p-6 shadow-[0_4px_16px_rgba(233,30,99,0.08)] flex flex-col h-full"
+                    className="bg-white border border-[#E2E8F0] rounded-[14px] p-6 shadow-[0_4px_16px_rgba(233,30,99,0.08)] flex flex-col h-full"
                 >
                     <h2 className="text-lg font-bold text-[#2D2D2D] mb-6 flex items-center gap-2">
-                        <TrendingUp size={18} className="text-[#E91E8C]" />
+                        <TrendingUp size={18} className="text-[#0F5132]" />
                         Revenue (Last 30 Days)
                     </h2>
-                    <div className="flex-1 min-h-[256px] flex flex-col justify-end bg-[#FFF5F7] rounded-xl border border-[#F3C5D0] p-4 relative">
+                    <div className="flex-1 min-h-[256px] flex flex-col justify-end bg-[#F8FAFC] rounded-xl border border-[#E2E8F0] p-4 relative">
                         <div className="flex-1 flex items-end gap-1 px-2 pt-6">
                             {revenueData.map((day, idx) => {
                                 const percentage = maxRevenue > 0 ? (day.amount / maxRevenue) * 100 : 0;
@@ -334,14 +334,14 @@ const AdminDashboard = () => {
                                         {/* Bar */}
                                         <div 
                                             style={{ height: `${Math.max(percentage, 4)}%` }}
-                                            className="w-full bg-gradient-to-t from-[#E91E8C] to-[#C2185B] rounded-t-lg transition-all duration-300 group-hover:brightness-125 shadow-[0_0_8px_rgba(233,30,99,0.15)]"
+                                            className="w-full bg-gradient-to-t from-[#0F5132] to-[#064E3B] rounded-t-lg transition-all duration-300 group-hover:brightness-125 shadow-[0_0_8px_rgba(233,30,99,0.15)]"
                                         />
                                     </div>
                                 );
                             })}
                         </div>
                         {/* Legend */}
-                        <div className="flex justify-between text-[10px] text-[#7B5C6E] font-semibold mt-3 pt-2 border-t border-[#F3C5D0]/40">
+                        <div className="flex justify-between text-[10px] text-[#475569] font-semibold mt-3 pt-2 border-t border-[#E2E8F0]/40">
                             <span>{revenueData[0]?.dateStr}</span>
                             <span>Last 30 Days Daily Sales</span>
                             <span>{revenueData[revenueData.length - 1]?.dateStr}</span>
@@ -354,24 +354,24 @@ const AdminDashboard = () => {
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: 0.5 }}
-                    className="bg-white border border-[#F3C5D0] rounded-[14px] p-6 shadow-[0_4px_16px_rgba(233,30,99,0.08)]"
+                    className="bg-white border border-[#E2E8F0] rounded-[14px] p-6 shadow-[0_4px_16px_rgba(233,30,99,0.08)]"
                 >
                     <h2 className="text-lg font-bold text-[#2D2D2D] mb-6 flex items-center gap-2">
-                        <Activity size={18} className="text-[#E91E8C]" />
+                        <Activity size={18} className="text-[#0F5132]" />
                         Recent Activity
                     </h2>
                     <div className="space-y-3">
                         {recentActivities.map((activity, i) => (
                             <div
                                 key={i}
-                                className="flex items-center gap-3 p-3 rounded-xl hover:bg-[#FFF5F7] transition-colors border border-transparent hover:border-[#F3C5D0]"
+                                className="flex items-center gap-3 p-3 rounded-xl hover:bg-[#F8FAFC] transition-colors border border-transparent hover:border-[#E2E8F0]"
                             >
-                                <div className="w-10 h-10 rounded-lg bg-[#FFF5F7] border border-[#F3C5D0] flex items-center justify-center badge">
-                                    <activity.icon size={16} className="text-[#E91E8C]" />
+                                <div className="w-10 h-10 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] flex items-center justify-center badge">
+                                    <activity.icon size={16} className="text-[#0F5132]" />
                                 </div>
                                 <div className="flex-1">
                                     <p className="text-sm font-semibold text-[#2D2D2D]">{activity.action}</p>
-                                    <p className="text-[11px] text-[#7B5C6E] flex items-center gap-1 mt-0.5">
+                                    <p className="text-[11px] text-[#475569] flex items-center gap-1 mt-0.5">
                                         <Clock size={10} /> {activity.time}
                                     </p>
                                 </div>

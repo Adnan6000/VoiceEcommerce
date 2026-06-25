@@ -15,12 +15,16 @@ const store = configureStore({
   },
 })
 
+import { CartDrawerProvider } from './context/CartDrawerContext'
+
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <Provider store={store}>
       <HelmetProvider>
       <BrowserRouter>
-        <App />
+        <CartDrawerProvider>
+          <App />
+        </CartDrawerProvider>
       </BrowserRouter>
       </HelmetProvider>
     </Provider>

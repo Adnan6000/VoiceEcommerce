@@ -188,33 +188,33 @@ const AdminMarketing = () => {
     return (
         <div className="space-y-6">
             {/* Header */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#F3C5D0] pb-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#E2E8F0] pb-6">
                 <div>
                     <h1 className="text-3xl font-black text-[#2D2D2D] flex items-center gap-3">
-                        <Sparkles size={28} className="text-[#E91E8C]" />
+                        <Sparkles size={28} className="text-[#0F5132]" />
                         Marketing Center
                     </h1>
-                    <p className="text-[#7B5C6E] mt-1 font-medium">Control homepage promotions, banners, and campaigns</p>
+                    <p className="text-[#475569] mt-1 font-medium">Control homepage promotions, banners, and campaigns</p>
                 </div>
             </div>
 
             {/* Tabs */}
-            <div className="flex border-b border-[#F3C5D0] gap-2">
+            <div className="flex border-b border-[#E2E8F0] gap-2">
                 <button
                     onClick={() => setActiveTab('announcement')}
-                    className={`px-5 py-3 text-sm font-semibold flex items-center gap-2 border-b-2 transition-all cursor-pointer ${activeTab === 'announcement' ? 'border-[#E91E8C] text-[#E91E8C]' : 'border-transparent text-[#7B5C6E] hover:text-[#E91E8C]'}`}
+                    className={`px-5 py-3 text-sm font-semibold flex items-center gap-2 border-b-2 transition-all cursor-pointer ${activeTab === 'announcement' ? 'border-[#0F5132] text-[#0F5132]' : 'border-transparent text-[#475569] hover:text-[#0F5132]'}`}
                 >
                     <Megaphone size={16} /> Announcement Bar
                 </button>
                 <button
                     onClick={() => setActiveTab('banners')}
-                    className={`px-5 py-3 text-sm font-semibold flex items-center gap-2 border-b-2 transition-all cursor-pointer ${activeTab === 'banners' ? 'border-[#E91E8C] text-[#E91E8C]' : 'border-transparent text-[#7B5C6E] hover:text-[#E91E8C]'}`}
+                    className={`px-5 py-3 text-sm font-semibold flex items-center gap-2 border-b-2 transition-all cursor-pointer ${activeTab === 'banners' ? 'border-[#0F5132] text-[#0F5132]' : 'border-transparent text-[#475569] hover:text-[#0F5132]'}`}
                 >
                     <Image size={16} /> Promotional Banners
                 </button>
                 <button
                     onClick={() => setActiveTab('emails')}
-                    className={`px-5 py-3 text-sm font-semibold flex items-center gap-2 border-b-2 transition-all cursor-pointer ${activeTab === 'emails' ? 'border-[#E91E8C] text-[#E91E8C]' : 'border-transparent text-[#7B5C6E] hover:text-[#E91E8C]'}`}
+                    className={`px-5 py-3 text-sm font-semibold flex items-center gap-2 border-b-2 transition-all cursor-pointer ${activeTab === 'emails' ? 'border-[#0F5132] text-[#0F5132]' : 'border-transparent text-[#475569] hover:text-[#0F5132]'}`}
                 >
                     <Mail size={16} /> Email Campaigns
                 </button>
@@ -223,15 +223,15 @@ const AdminMarketing = () => {
             {/* Tab Content */}
             <div className="pt-2">
                 {activeTab === 'announcement' && (
-                    <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="bg-white border border-[#F3C5D0] rounded-[14px] p-6 shadow-[0_4px_16px_rgba(233,30,99,0.08)] max-w-xl">
+                    <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="bg-white border border-[#E2E8F0] rounded-[14px] p-6 shadow-[0_4px_16px_rgba(233,30,99,0.08)] max-w-xl">
                         <h3 className="text-xl font-bold text-[#2D2D2D] mb-2">Homepage Announcement Bar</h3>
-                        <p className="text-[#7B5C6E] text-xs leading-relaxed mb-6">
+                        <p className="text-[#475569] text-xs leading-relaxed mb-6">
                             This banner sits at the very top of the store homepage. Use it to announce site-wide sales, coupon codes, shipping details, or special hours.
                         </p>
 
                         <form onSubmit={handleSaveAnnouncement} className="space-y-4">
                             <div>
-                                <label className="text-[11px] font-bold text-[#7B5C6E] uppercase tracking-wider mb-2 block">Announcement Text</label>
+                                <label className="text-[11px] font-bold text-[#475569] uppercase tracking-wider mb-2 block">Announcement Text</label>
                                 <input
                                     type="text"
                                     required
@@ -242,7 +242,7 @@ const AdminMarketing = () => {
                                 />
                             </div>
                             <div>
-                                <label className="text-[11px] font-bold text-[#7B5C6E] uppercase tracking-wider mb-2 block">Banner Redirect Link (Optional)</label>
+                                <label className="text-[11px] font-bold text-[#475569] uppercase tracking-wider mb-2 block">Banner Redirect Link (Optional)</label>
                                 <input
                                     type="text"
                                     value={announcement.link}
@@ -257,12 +257,12 @@ const AdminMarketing = () => {
                                     id="announcement-active"
                                     checked={announcement.isActive}
                                     onChange={(e) => setAnnouncement({ ...announcement, isActive: e.target.checked })}
-                                    className="w-4 h-4 accent-[#E91E8C]"
+                                    className="w-4 h-4 accent-[#0F5132]"
                                 />
                                 <label htmlFor="announcement-active" className="text-sm font-semibold text-[#2D2D2D]">Show Announcement Bar to customers</label>
                             </div>
 
-                            <div className="pt-4 border-t border-[#F3C5D0]/40 flex justify-end">
+                            <div className="pt-4 border-t border-[#E2E8F0]/40 flex justify-end">
                                 <button
                                     type="submit"
                                     disabled={loading}
@@ -277,10 +277,10 @@ const AdminMarketing = () => {
 
                 {activeTab === 'banners' && (
                     <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="space-y-6">
-                        <div className="flex justify-between items-center bg-white border border-[#F3C5D0] rounded-[14px] p-6 shadow-[0_4px_16px_rgba(233,30,99,0.08)]">
+                        <div className="flex justify-between items-center bg-white border border-[#E2E8F0] rounded-[14px] p-6 shadow-[0_4px_16px_rgba(233,30,99,0.08)]">
                             <div>
                                 <h3 className="text-xl font-bold text-[#2D2D2D]">Promotional Hero Banners</h3>
-                                <p className="text-[#7B5C6E] text-xs mt-1">Configure slide graphics and call-to-actions displayed on the homepage slider.</p>
+                                <p className="text-[#475569] text-xs mt-1">Configure slide graphics and call-to-actions displayed on the homepage slider.</p>
                             </div>
                             <button
                                 onClick={() => setShowBannerForm(true)}
@@ -298,21 +298,21 @@ const AdminMarketing = () => {
                                         initial={{ opacity: 0, scale: 0.95 }}
                                         animate={{ opacity: 1, scale: 1 }}
                                         exit={{ opacity: 0, scale: 0.95 }}
-                                        className="bg-white border border-[#F3C5D0] rounded-[16px] max-w-lg w-full overflow-hidden shadow-2xl"
+                                        className="bg-white border border-[#E2E8F0] rounded-[16px] max-w-lg w-full overflow-hidden shadow-2xl"
                                     >
-                                        <div className="px-6 py-4 border-b border-[#F3C5D0] flex justify-between items-center bg-[#FFF5F7]">
+                                        <div className="px-6 py-4 border-b border-[#E2E8F0] flex justify-between items-center bg-[#F8FAFC]">
                                             <h3 className="text-lg font-bold text-[#2D2D2D] flex items-center gap-2">
-                                                <Image size={20} className="text-[#E91E8C]" />
+                                                <Image size={20} className="text-[#0F5132]" />
                                                 Add Hero Slide Banner
                                             </h3>
-                                            <button onClick={() => setShowBannerForm(false)} className="text-[#7B5C6E] hover:text-[#2D2D2D] cursor-pointer">
+                                            <button onClick={() => setShowBannerForm(false)} className="text-[#475569] hover:text-[#2D2D2D] cursor-pointer">
                                                 <X size={20} />
                                             </button>
                                         </div>
 
                                         <form onSubmit={handleAddBanner} className="p-6 space-y-4">
                                             <div>
-                                                <label className="text-[11px] font-bold text-[#7B5C6E] uppercase tracking-wider mb-2 block">Slide Title</label>
+                                                <label className="text-[11px] font-bold text-[#475569] uppercase tracking-wider mb-2 block">Slide Title</label>
                                                 <input
                                                     type="text"
                                                     required
@@ -323,7 +323,7 @@ const AdminMarketing = () => {
                                                 />
                                             </div>
                                             <div>
-                                                <label className="text-[11px] font-bold text-[#7B5C6E] uppercase tracking-wider mb-2 block">Slide Subtitle</label>
+                                                <label className="text-[11px] font-bold text-[#475569] uppercase tracking-wider mb-2 block">Slide Subtitle</label>
                                                 <input
                                                     type="text"
                                                     value={newBanner.subtitle}
@@ -333,7 +333,7 @@ const AdminMarketing = () => {
                                                 />
                                             </div>
                                             <div>
-                                                <label className="text-[11px] font-bold text-[#7B5C6E] uppercase tracking-wider mb-2 block">Banner Image URL</label>
+                                                <label className="text-[11px] font-bold text-[#475569] uppercase tracking-wider mb-2 block">Banner Image URL</label>
                                                 <input
                                                     type="text"
                                                     required
@@ -345,7 +345,7 @@ const AdminMarketing = () => {
                                             </div>
                                             <div className="grid grid-cols-2 gap-4">
                                                 <div>
-                                                    <label className="text-[11px] font-bold text-[#7B5C6E] uppercase tracking-wider mb-2 block">CTA Button Text</label>
+                                                    <label className="text-[11px] font-bold text-[#475569] uppercase tracking-wider mb-2 block">CTA Button Text</label>
                                                     <input
                                                         type="text"
                                                         value={newBanner.ctaText}
@@ -355,7 +355,7 @@ const AdminMarketing = () => {
                                                     />
                                                 </div>
                                                 <div>
-                                                    <label className="text-[11px] font-bold text-[#7B5C6E] uppercase tracking-wider mb-2 block">CTA Button Link</label>
+                                                    <label className="text-[11px] font-bold text-[#475569] uppercase tracking-wider mb-2 block">CTA Button Link</label>
                                                     <input
                                                         type="text"
                                                         value={newBanner.ctaLink}
@@ -366,7 +366,7 @@ const AdminMarketing = () => {
                                                 </div>
                                             </div>
                                             <div>
-                                                <label className="text-[11px] font-bold text-[#7B5C6E] uppercase tracking-wider mb-2 block">Display Order</label>
+                                                <label className="text-[11px] font-bold text-[#475569] uppercase tracking-wider mb-2 block">Display Order</label>
                                                 <input
                                                     type="number"
                                                     value={newBanner.displayOrder}
@@ -376,7 +376,7 @@ const AdminMarketing = () => {
                                                 />
                                             </div>
 
-                                            <div className="flex justify-end gap-3 pt-4 border-t border-[#F3C5D0] mt-6">
+                                            <div className="flex justify-end gap-3 pt-4 border-t border-[#E2E8F0] mt-6">
                                                 <button
                                                     type="button"
                                                     onClick={() => setShowBannerForm(false)}
@@ -400,14 +400,14 @@ const AdminMarketing = () => {
 
                         {/* List Banners */}
                         {banners.length === 0 ? (
-                            <div className="bg-white border border-[#F3C5D0] rounded-[14px] p-12 text-center shadow-[0_4px_16px_rgba(233,30,99,0.08)]">
-                                <Image size={48} className="mx-auto text-[#7B5C6E]/40 mb-4" />
-                                <p className="text-[#7B5C6E] font-medium">No banners uploaded yet. Click Add Slide Banner to upload.</p>
+                            <div className="bg-white border border-[#E2E8F0] rounded-[14px] p-12 text-center shadow-[0_4px_16px_rgba(233,30,99,0.08)]">
+                                <Image size={48} className="mx-auto text-[#475569]/40 mb-4" />
+                                <p className="text-[#475569] font-medium">No banners uploaded yet. Click Add Slide Banner to upload.</p>
                             </div>
                         ) : (
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                 {banners.map((banner) => (
-                                    <div key={banner._id} className="bg-white border border-[#F3C5D0] rounded-[14px] overflow-hidden shadow-[0_4px_16px_rgba(233,30,99,0.08)] flex flex-col justify-between hover:scale-[1.01] transition-transform">
+                                    <div key={banner._id} className="bg-white border border-[#E2E8F0] rounded-[14px] overflow-hidden shadow-[0_4px_16px_rgba(233,30,99,0.08)] flex flex-col justify-between hover:scale-[1.01] transition-transform">
                                         <div className="relative h-48 bg-slate-100">
                                             <img
                                                 src={banner.imageUrl}
@@ -427,9 +427,9 @@ const AdminMarketing = () => {
                                                 <Trash2 size={16} />
                                             </button>
                                         </div>
-                                        <div className="p-4 bg-[#FFF5F7]/40 border-t border-[#F3C5D0]/40 flex justify-between items-center text-xs text-[#7B5C6E] font-semibold">
+                                        <div className="p-4 bg-[#F8FAFC]/40 border-t border-[#E2E8F0]/40 flex justify-between items-center text-xs text-[#475569] font-semibold">
                                             <span>Link: <strong className="text-[#2D2D2D]">{banner.ctaLink || '/'}</strong></span>
-                                            <span>Display Order: <strong className="text-[#E91E8C]">{banner.displayOrder}</strong></span>
+                                            <span>Display Order: <strong className="text-[#0F5132]">{banner.displayOrder}</strong></span>
                                         </div>
                                     </div>
                                 ))}
@@ -439,17 +439,17 @@ const AdminMarketing = () => {
                 )}
 
                 {activeTab === 'emails' && (
-                    <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="bg-white border border-[#F3C5D0] rounded-[14px] p-6 shadow-[0_4px_16px_rgba(233,30,99,0.08)] max-w-xl">
+                    <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="bg-white border border-[#E2E8F0] rounded-[14px] p-6 shadow-[0_4px_16px_rgba(233,30,99,0.08)] max-w-xl">
                         <h3 className="text-xl font-bold text-[#2D2D2D] mb-2 flex items-center gap-2">
-                            <Mail className="text-[#E91E8C]" /> Customer Email Contacts
+                            <Mail className="text-[#0F5132]" /> Customer Email Contacts
                         </h3>
-                        <p className="text-[#7B5C6E] text-xs leading-relaxed mb-6">
+                        <p className="text-[#475569] text-xs leading-relaxed mb-6">
                             Export active customer emails and registered usernames into a structured CSV format. You can upload this CSV to third-party tools like Mailchimp or Brevo for email campaigns and newsletters.
                         </p>
 
-                        <div className="bg-[#FFF5F7] border border-[#F3C5D0] rounded-xl p-4 flex items-center justify-between mb-6">
+                        <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl p-4 flex items-center justify-between mb-6">
                             <div>
-                                <span className="block text-[11px] text-[#7B5C6E] uppercase font-bold tracking-wider">Total Unique Emails</span>
+                                <span className="block text-[11px] text-[#475569] uppercase font-bold tracking-wider">Total Unique Emails</span>
                                 <span className="text-2xl font-black text-[#2D2D2D]">{emailCount} Accounts</span>
                             </div>
                             <button
@@ -460,7 +460,7 @@ const AdminMarketing = () => {
                             </button>
                         </div>
 
-                        <div className="space-y-2 text-xs text-[#7B5C6E]">
+                        <div className="space-y-2 text-xs text-[#475569]">
                             <h4 className="font-bold text-[#2D2D2D]">CSV Format Details:</h4>
                             <ul className="list-disc pl-4 space-y-1">
                                 <li>Field columns: <code>Email</code>, <code>Name</code></li>

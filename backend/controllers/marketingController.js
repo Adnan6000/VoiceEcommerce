@@ -56,15 +56,16 @@ const getBanners = asyncHandler(async (req, res) => {
 // @route   POST /api/marketing/banners
 // @access  Private/Admin
 const createBanner = asyncHandler(async (req, res) => {
-    const { imageUrl, title, subtitle, ctaText, ctaLink, displayOrder } = req.body;
+    const { imageUrl, videoUrl, title, subtitle, ctaText, ctaLink, displayOrder } = req.body;
 
-    if (!imageUrl || !title) {
+    if ((!imageUrl && !videoUrl) || !title) {
         res.status(400);
-        throw new Error('Image URL and Banner Title are required');
+        throw new Error('Image URL or Video URL, and Banner Title are required');
     }
 
     const banner = await Banner.create({
-        imageUrl,
+        imageUrl: imageUrl || '',
+        videoUrl: videoUrl || '',
         title,
         subtitle,
         ctaText: ctaText || 'Shop Now',

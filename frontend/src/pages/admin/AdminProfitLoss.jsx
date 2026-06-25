@@ -2,56 +2,88 @@ import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { motion } from 'framer-motion';
 import {
-    TrendingUp, DollarSign, ArrowUp, ArrowDown,
-    Loader2, Calendar, BarChart3, PieChart
+    TrendingUp, DollarSign, ArrowDown, ArrowUp,
+    Loader2, Calendar, FileText, Download, AlertCircle, RefreshCw
 } from 'lucide-react';
 
 const AdminProfitLoss = () => {
     const [stats, setStats] = useState({
-        totalRevenue: 0,
-        totalCost: 0,
-        profit: 0,
-        monthlyData: []
+        grossRevenue: 0,
+        totalRefunds: 0,
+        netRevenue: 0,
+        pendingRevenue: 0,
+        lostSales: 0,
+        refundsList: []
     });
     const [loading, setLoading] = useState(true);
+    const [refreshing, setRefreshing] = useState(false);
+    
+    // CSV Date Range Filter
+    const [dateRange, setDateRange] = useState({
+        from: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10), // 30 days ago
+        to: new Date().toISOString().slice(0, 10)
+    });
+
+    const getHeaders = () => {
+        const userInfo = JSON.parse(localStorage.getItem('userInfo'));
+        return {
+            headers: {
+                Authorization: `Bearer ${userInfo?.token}`
+            }
+        };
+    };
+
+    const fetchFinancialData = async (showRefreshIndicator = false) => {
+        try {
+            if (showRefreshIndicator) setRefreshing(true);
+            else setLoading(true);
+
+            const { data } = await axios.get(
+                `${import.meta.env.VITE_BACKEND_URL}/api/orders/profit-loss`,
+                getHeaders()
+            );
+
+            setStats(data);
+        } catch (error) {
+            console.error("Error fetching financial data:", error);
+            alert(error.response?.data?.message || "Failed to load financial records");
+        } finally {
+            setLoading(false);
+            setRefreshing(false);
+        }
+    };
 
     useEffect(() => {
         fetchFinancialData();
     }, []);
 
-    const fetchFinancialData = async () => {
+    const handleDownloadReport = async (e) => {
+        e.preventDefault();
         try {
             const userInfo = JSON.parse(localStorage.getItem('userInfo'));
-            const config = { headers: { Authorization: `Bearer ${userInfo.token}` } };
-            const { data } = await axios.get(`${import.meta.env.VITE_BACKEND_URL}/api/orders`, config);
+            const config = {
+                headers: { Authorization: `Bearer ${userInfo?.token}` },
+                responseType: 'blob'
+            };
 
-            const totalRevenue = data.reduce((sum, order) => sum + order.totalPrice, 0);
-            const estimatedCost = totalRevenue * 0.6; // 60% cost assumption
-            const profit = totalRevenue - estimatedCost;
+            const response = await axios.get(
+                `${import.meta.env.VITE_BACKEND_URL}/api/orders/financial-report?from=${dateRange.from}&to=${dateRange.to}`,
+                config
+            );
 
-            setStats({
-                totalRevenue,
-                totalCost: estimatedCost,
-                profit,
-                monthlyData: generateMonthlyData(data)
-            });
+            const blob = new Blob([response.data], { type: 'text/csv;charset=utf-8;' });
+            const url = window.URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.setAttribute('download', `vocomart_financial_report_${dateRange.from}_to_${dateRange.to}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
         } catch (error) {
-            console.error("Error fetching financial data:", error);
-        } finally {
-            setLoading(false);
+            console.error("Error exporting financial report:", error);
+            alert("Failed to export financial report. Make sure you selected valid date ranges.");
         }
     };
-
-    const generateMonthlyData = (orders) => {
-        const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'];
-        return months.map((month, i) => ({
-            month,
-            revenue: Math.floor(Math.random() * 50000) + 20000,
-            cost: Math.floor(Math.random() * 30000) + 10000,
-        }));
-    };
-
-    const profitMargin = ((stats.profit / stats.totalRevenue) * 100) || 0;
 
     return (
         <div className="space-y-6">
@@ -59,138 +91,181 @@ const AdminProfitLoss = () => {
             <motion.div
                 initial={{ opacity: 0, y: -20 }}
                 animate={{ opacity: 1, y: 0 }}
+                className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#E2E8F0] pb-6"
             >
-                <h1 className="text-3xl font-black text-white flex items-center gap-3">
-                    <TrendingUp size={28} className="text-amber-400" />
-                    Profit & Loss
-                </h1>
-                <p className="text-white/30 mt-1">Financial overview and analytics</p>
+                <div>
+                    <h1 className="text-3xl font-black text-[#2D2D2D] flex items-center gap-3">
+                        <TrendingUp size={28} className="text-[#0F5132]" />
+                        Profit & Loss Ledger
+                    </h1>
+                    <p className="text-[#475569] mt-1 font-medium">Configure P&L allocations, refunds, and CSV audits</p>
+                </div>
+                <button
+                    onClick={() => fetchFinancialData(true)}
+                    disabled={refreshing}
+                    className="btn-secondary px-4 py-2.5 flex items-center gap-2 text-xs border border-[#E2E8F0] font-bold cursor-pointer"
+                >
+                    <RefreshCw size={14} className={refreshing ? "animate-spin text-[#0F5132]" : "text-[#475569]"} />
+                    Refresh
+                </button>
             </motion.div>
 
             {loading ? (
                 <div className="flex justify-center h-64 items-center">
-                    <Loader2 size={32} className="animate-spin text-amber-400" />
+                    <Loader2 size={32} className="animate-spin text-[#0F5132]" />
                 </div>
             ) : (
-                <>
+                <div className="space-y-6">
+                    {/* Date-Range CSV Export Bar */}
+                    <motion.div
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        className="bg-white border border-[#E2E8F0] rounded-[14px] p-5 shadow-[0_4px_16px_rgba(233,30,99,0.08)]"
+                    >
+                        <form onSubmit={handleDownloadReport} className="flex flex-col md:flex-row items-end gap-4">
+                            <div className="flex-1 w-full grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label className="text-[11px] font-bold text-[#475569] uppercase tracking-wider mb-2 block">Start Date</label>
+                                    <input
+                                        type="date"
+                                        required
+                                        value={dateRange.from}
+                                        onChange={(e) => setDateRange({ ...dateRange, from: e.target.value })}
+                                        className="input-dark text-sm"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="text-[11px] font-bold text-[#475569] uppercase tracking-wider mb-2 block">End Date</label>
+                                    <input
+                                        type="date"
+                                        required
+                                        value={dateRange.to}
+                                        onChange={(e) => setDateRange({ ...dateRange, to: e.target.value })}
+                                        className="input-dark text-sm"
+                                    />
+                                </div>
+                            </div>
+                            <button
+                                type="submit"
+                                className="btn-primary w-full md:w-auto px-6 py-3 text-sm font-bold flex items-center justify-center gap-2 cursor-pointer"
+                            >
+                                <Download size={16} /> Export Financial CSV
+                            </button>
+                        </form>
+                    </motion.div>
+
                     {/* Summary Cards */}
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
                         {[
                             {
-                                label: 'Total Revenue',
-                                value: `Rs. ${stats.totalRevenue.toLocaleString()}`,
+                                label: 'Gross Revenue (Delivered)',
+                                value: `Rs. ${(stats.grossRevenue || 0).toLocaleString()}`,
                                 icon: DollarSign,
-                                color: 'text-green-400',
-                                bg: 'bg-green-400/10',
-                                change: '+12.5%'
+                                change: 'Delivered orders count'
                             },
                             {
-                                label: 'Total Costs',
-                                value: `Rs. ${stats.totalCost.toLocaleString()}`,
+                                label: 'Refunds Deducted',
+                                value: `Rs. ${(stats.totalRefunds || 0).toLocaleString()}`,
                                 icon: ArrowDown,
-                                color: 'text-red-400',
-                                bg: 'bg-red-400/10',
-                                change: '-8.3%'
+                                change: 'Processed refund counts'
                             },
                             {
                                 label: 'Net Profit',
-                                value: `Rs. ${stats.profit.toLocaleString()}`,
+                                value: `Rs. ${(stats.netRevenue || 0).toLocaleString()}`,
                                 icon: TrendingUp,
-                                color: 'text-blue-400',
-                                bg: 'bg-blue-400/10',
-                                change: `${profitMargin.toFixed(1)}% margin`
+                                change: 'Delivered minus refunds'
                             },
+                            {
+                                label: 'Pending Revenue',
+                                value: `Rs. ${(stats.pendingRevenue || 0).toLocaleString()}`,
+                                icon: FileText,
+                                change: 'Processing or Shipped status'
+                            },
+                            {
+                                label: 'Lost Sales (Cancelled)',
+                                value: `Rs. ${(stats.lostSales || 0).toLocaleString()}`,
+                                icon: AlertCircle,
+                                change: 'Cancelled status total'
+                            }
                         ].map((card, i) => (
                             <motion.div
                                 key={card.label}
                                 initial={{ opacity: 0, y: 20 }}
                                 animate={{ opacity: 1, y: 0 }}
-                                transition={{ delay: i * 0.1 }}
-                                className="glass-card p-6"
+                                transition={{ delay: i * 0.05 }}
+                                className="bg-white border border-[#E2E8F0] rounded-[14px] p-6 shadow-[0_4px_16px_rgba(233,30,99,0.08)] flex flex-col justify-between hover:scale-[1.02] transition-transform"
                             >
-                                <div className="flex items-center gap-3 mb-3">
-                                    <div className={`w-10 h-10 rounded-lg ${card.bg} flex items-center justify-center`}>
-                                        <card.icon size={18} className={card.color} />
+                                <div className="flex items-start justify-between">
+                                    <div className="w-12 h-12 rounded-[12px] bg-[#0F5132] flex items-center justify-center badge text-white">
+                                        <card.icon size={22} className="text-white" />
                                     </div>
-                                    <span className="text-xs font-bold text-white/30">{card.label}</span>
+                                    <span className="text-[11px] font-semibold text-[#475569] badge bg-[#F8FAFC] border border-[#E2E8F0] px-2 py-1 rounded-[20px]">
+                                        {card.change}
+                                    </span>
                                 </div>
-                                <h3 className="text-2xl font-black text-white mb-1">{card.value}</h3>
-                                <p className="text-xs text-white/20">{card.change}</p>
+                                <div className="mt-4">
+                                    <h3 className="text-[28px] font-bold text-[#2D2D2D] leading-none mb-1">{card.value}</h3>
+                                    <p className="text-[14px] font-medium text-[#475569]">{card.label}</p>
+                                </div>
                             </motion.div>
                         ))}
                     </div>
 
-                    {/* Monthly Breakdown */}
+                    {/* Refunds Ledgers list */}
                     <motion.div
                         initial={{ opacity: 0, y: 20 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ delay: 0.3 }}
-                        className="glass-card p-6"
+                        className="bg-white border border-[#E2E8F0] rounded-[14px] overflow-hidden shadow-[0_4px_16px_rgba(233,30,99,0.08)]"
                     >
-                        <h2 className="text-lg font-bold text-white mb-6 flex items-center gap-2">
-                            <BarChart3 size={18} className="text-amber-400" />
-                            Monthly Breakdown
-                        </h2>
-                        <div className="space-y-4">
-                            {stats.monthlyData.map((month, i) => (
-                                <div key={month.month} className="space-y-2">
-                                    <div className="flex items-center justify-between text-sm">
-                                        <span className="text-white/40 font-medium">{month.month}</span>
-                                        <span className="text-white/60 font-bold">
-                                            Rs. {month.revenue.toLocaleString()}
-                                        </span>
-                                    </div>
-                                    <div className="h-2 bg-white/5 rounded-full overflow-hidden">
-                                        <motion.div
-                                            initial={{ width: 0 }}
-                                            animate={{ width: `${(month.revenue / 70000) * 100}%` }}
-                                            transition={{ delay: 0.5 + i * 0.1, duration: 1 }}
-                                            className="h-full bg-gradient-to-r from-amber-400 to-orange-500 rounded-full"
-                                        />
-                                    </div>
+                        <div className="px-6 py-5 border-b border-[#E2E8F0] bg-[#F8FAFC]">
+                            <h2 className="text-lg font-bold text-[#2D2D2D] flex items-center gap-2">
+                                <ArrowDown size={18} className="text-[#0F5132]" />
+                                Deducted Refunds Ledger
+                            </h2>
+                            <p className="text-xs text-[#475569] mt-0.5 font-medium">Detailed log of processed return claims affecting net profit</p>
+                        </div>
+                        
+                        <div className="overflow-x-auto">
+                            {stats.refundsList?.length === 0 ? (
+                                <div className="text-center py-12 text-[#475569] font-medium">
+                                    No processed refunds found in logs.
                                 </div>
-                            ))}
+                            ) : (
+                                <table className="w-full text-left border-collapse">
+                                    <thead>
+                                        <tr className="border-b border-[#E2E8F0] bg-[#F8FAFC]/50 text-xs font-bold text-[#475569] uppercase tracking-wider">
+                                            <th className="p-4 pl-6">Order ID</th>
+                                            <th className="p-4">Customer</th>
+                                            <th className="p-4">Refund Reason</th>
+                                            <th className="p-4">Processed Date</th>
+                                            <th className="p-4 pr-6 text-right">Amount</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-[#E2E8F0]/30 text-sm text-[#2D2D2D]">
+                                        {stats.refundsList?.map((refund, idx) => (
+                                            <tr key={idx} className="hover:bg-[#F8FAFC]/30 transition-colors">
+                                                <td className="p-4 pl-6 font-mono text-xs font-semibold text-[#0F5132]">
+                                                    #{refund.orderId?.substring(0, 12)}
+                                                </td>
+                                                <td className="p-4 font-semibold">{refund.customerName}</td>
+                                                <td className="p-4 text-xs text-[#475569] max-w-[200px] truncate" title={refund.reason}>
+                                                    {refund.reason}
+                                                </td>
+                                                <td className="p-4 text-xs font-medium text-[#475569]">
+                                                    {new Date(refund.date).toLocaleDateString()}
+                                                </td>
+                                                <td className="p-4 pr-6 text-right font-bold text-red-500">
+                                                    -Rs. {refund.amount?.toLocaleString()}
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            )}
                         </div>
                     </motion.div>
-
-                    {/* Profit Margin Chart */}
-                    <motion.div
-                        initial={{ opacity: 0, y: 20 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ delay: 0.4 }}
-                        className="glass-card p-6"
-                    >
-                        <h2 className="text-lg font-bold text-white mb-6 flex items-center gap-2">
-                            <PieChart size={18} className="text-amber-400" />
-                            Profit Margin Analysis
-                        </h2>
-                        <div className="flex items-center justify-center h-48">
-                            <div className="relative w-40 h-40">
-                                <svg viewBox="0 0 100 100" className="transform -rotate-90">
-                                    <circle cx="50" cy="50" r="40" fill="none" stroke="rgba(255,255,255,0.05)" strokeWidth="8" />
-                                    <motion.circle
-                                        cx="50" cy="50" r="40" fill="none" stroke="url(#profitGradient)" strokeWidth="8"
-                                        strokeDasharray={`${profitMargin * 2.51} 251`}
-                                        strokeLinecap="round"
-                                        initial={{ strokeDasharray: "0 251" }}
-                                        animate={{ strokeDasharray: `${profitMargin * 2.51} 251` }}
-                                        transition={{ duration: 1.5, ease: "easeOut" }}
-                                    />
-                                    <defs>
-                                        <linearGradient id="profitGradient" x1="0%" y1="0%" x2="100%" y2="0%">
-                                            <stop offset="0%" stopColor="#fbbf24" />
-                                            <stop offset="100%" stopColor="#f97316" />
-                                        </linearGradient>
-                                    </defs>
-                                </svg>
-                                <div className="absolute inset-0 flex flex-col items-center justify-center">
-                                    <span className="text-2xl font-black text-white">{profitMargin.toFixed(1)}%</span>
-                                    <span className="text-[10px] text-white/30">Profit Margin</span>
-                                </div>
-                            </div>
-                        </div>
-                    </motion.div>
-                </>
+                </div>
             )}
         </div>
     );

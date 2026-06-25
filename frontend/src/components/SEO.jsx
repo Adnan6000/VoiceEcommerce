@@ -2,7 +2,7 @@ import React from 'react';
 import { Helmet } from 'react-helmet-async';
 
 const SEO = ({ title, description, keywords, image }) => {
-  const shareImage = image || `${window.location.origin}/logo-share.png`;
+  const shareImage = image || `${window.location.origin}/logo.png`;
   const canonicalUrl = window.location.href;
 
   return (

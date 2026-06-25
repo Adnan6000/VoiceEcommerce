@@ -1,27 +1,23 @@
-//File: backend/models/Category.js
+// File: backend/models/Category.js
 const mongoose = require('mongoose');
 
-const categorySchema = mongoose.Schema({
-    name: {
-        type: String,
-        required: true,
-        unique: true
-    },
-    // VOICE LOGIC: If user says "Gadgets", system maps it to "Electronics"
-    voice_alias: {
-        type: String,
-        required: true
-    },
-    image: {
-        type: String,
-        required: false
-    },
-    description: {
-        type: String,
-        required: false
-    }
-}, {
-    timestamps: true
+const CategorySchema = new mongoose.Schema({
+  name:          { type: String, required: true },
+  slug:          { type: String, unique: true },
+  icon:          { type: String },
+  image:         { type: String },
+  description:   { type: String },
+  sortOrder:     { type: Number, default: 0 },
+  isActive:      { type: Boolean, default: true },
+  voice_alias:   { type: String }, // keep for AI voice features
+  subcategories: [{ type: String }] // subcategories for mega menu
+}, { timestamps: true });
+
+// Auto-generate slug from name before save
+CategorySchema.pre('save', function() {
+  if (this.isModified('name')) {
+    this.slug = this.name.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
+  }
 });
 
-module.exports = mongoose.model('Category', categorySchema);
+module.exports = mongoose.model('Category', CategorySchema);

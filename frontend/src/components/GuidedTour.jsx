@@ -6,17 +6,17 @@ const TOUR_STEPS = [
   {
     id: 'welcome',
     title: 'Welcome to VocoMart.',
-    description: "Pakistan's first AI-powered voice commerce platform. Shop hands-free using just your voice — or type like a traditional store. Let us guide you.",
+    description: "Pakistan's first AI-powered voice commerce platform. Shop hands-free using your voice in English or Roman Urdu, or type like a traditional store. Let us guide you through our premium upgrades.",
     icon: Sparkles,
     selector: null,
   },
   {
     id: 'navbar-search',
     title: 'Smart Search',
-    description: 'Type any product to search our catalog. It auto-suggests items as you type.',
+    description: 'Type any product name to search. Our catalog auto-suggests matching products instantly as you type.',
     icon: Search,
     selector: '#tour-search-input',
-    tip: 'Press Enter or click the search button to view all results.',
+    tip: 'Press Enter or click the search icon to load all results.',
     demoAction: async (isActive) => {
       const searchInput = document.querySelector('#tour-search-input');
       if (searchInput) {
@@ -39,7 +39,7 @@ const TOUR_STEPS = [
   {
     id: 'voice-button',
     title: 'Voice Commands & AI',
-    description: "Click the microphone and speak naturally. Our AI understands plain English commands like 'Show me t-shirts' or 'Open my cart'.",
+    description: "Click the mic and speak naturally. Our AI understands plain English or Roman Urdu commands like 'Show me red shirts' or 'Mera order status check karo'.",
     icon: Mic,
     selector: '#tour-voice-btn',
     tip: 'Say "start tour" or "exit tour" to control the tutorial with your voice.',
@@ -59,29 +59,29 @@ const TOUR_STEPS = [
   {
     id: 'products',
     title: 'Explore Collections',
-    description: 'Browse our curated catalog. Click any product to view details, size/color options, and check real-time stock availability.',
+    description: 'Browse our curated catalog. Click any product to view details, select variants, and read verified buyer reviews with photos/videos.',
     icon: ShoppingBag,
     selector: '#tour-product-grid',
-    tip: 'Out-of-stock items will be clearly marked and disabled.',
+    tip: 'Review submissions are restricted to verified buyers who purchased and received the product, ensuring authentic feedback.',
   },
   {
     id: 'cart',
-    title: 'Your Shopping Cart',
-    description: 'Review your selected items and proceed to a seamless checkout.',
+    title: 'Shopping Cart',
+    description: 'Review your items and proceed to checkout. Shipping charges are automatically calculated based on your city shipping zone.',
     icon: ShoppingBag,
     selector: '#tour-cart-btn',
   },
   {
     id: 'account',
-    title: 'Account Settings',
-    description: 'View profile info, track shipment, and check delivery status.',
+    title: 'Track Orders & Refunds',
+    description: 'Manage your profile, track shipments, and request quick refunds within the return policy window directly from your order dashboard.',
     icon: User,
     selector: '#tour-account-btn',
   },
   {
     id: 'ready',
-    title: "Always Ready Assistant",
-    description: "Our AI Assistant is always listening when continuous mode is active. Speak to search, buy, or navigate.",
+    title: "Continuous Assistant Mode",
+    description: "Toggle continuous mode to keep the assistant always listening. Speak freely to shop, navigate, or control the interface hands-free.",
     icon: Zap,
     selector: '#tour-assistant-btn',
   },
@@ -315,8 +315,8 @@ const GuidedTour = ({ onComplete }) => {
                 left: `${highlightRect.left - window.scrollX - 6}px`,
                 width: `${highlightRect.width + 12}px`,
                 height: `${highlightRect.height + 12}px`,
-                boxShadow: '0 0 0 9999px rgba(3, 7, 18, 0.45), 0 0 25px rgba(6, 255, 165, 0.4)',
-                border: '2.5px solid #06ffa5',
+                boxShadow: '0 0 0 9999px rgba(3, 7, 18, 0.45), 0 0 25px rgba(233, 30, 99, 0.4)',
+                border: '2.5px solid #0F5132',
                 zIndex: '8999',
               }}
             />
@@ -329,8 +329,8 @@ const GuidedTour = ({ onComplete }) => {
               transition={{ type: 'spring', stiffness: 90, damping: 16 }}
               className="fixed pointer-events-none z-[10000] -translate-x-1/2 -translate-y-1/2"
             >
-              <div className={`w-8 h-8 rounded-full border border-cyan-400 flex items-center justify-center transition-transform duration-150 ${cursorClicking ? 'scale-75 bg-cyan-400/30' : 'scale-100 bg-cyan-400/10'}`}>
-                <div className="w-2.5 h-2.5 rounded-full bg-[#06ffa5] shadow-[0_0_12px_#06ffa5]" />
+              <div className={`w-8 h-8 rounded-full border border-[#0F5132] flex items-center justify-center transition-transform duration-150 ${cursorClicking ? 'scale-75 bg-[#0F5132]/30' : 'scale-100 bg-[#0F5132]/10'}`}>
+                <div className="w-2.5 h-2.5 rounded-full bg-[#0F5132] shadow-[0_0_12px_#0F5132]" />
               </div>
             </motion.div>
           )}
@@ -345,70 +345,70 @@ const GuidedTour = ({ onComplete }) => {
             className={`fixed z-[9001] w-full max-w-md px-4 ${getCardPositionClass()}`}
             onClick={e => e.stopPropagation()}
           >
-            <div className="bg-[#030712]/95 backdrop-blur-xl rounded-2xl shadow-2xl overflow-hidden border border-white/10" style={{ boxShadow: '0 0 45px rgba(6, 182, 212, 0.2)' }}>
-              <div className="flex items-center justify-between px-6 py-4 border-b border-white/10">
+            <div className="bg-white rounded-2xl shadow-2xl overflow-hidden border border-[#E2E8F0]" style={{ boxShadow: '0 8px 32px rgba(233, 30, 99, 0.15)' }}>
+              <div className="flex items-center justify-between px-6 py-4 border-b border-[#E2E8F0]">
                 <div className="flex items-center gap-2">
-                  <div className="h-1.5 w-16 bg-white/5 rounded-full overflow-hidden">
+                  <div className="h-1.5 w-16 bg-[#F8FAFC] border border-[#E2E8F0] rounded-full overflow-hidden">
                     <motion.div 
-                      className="h-full bg-cyan-400" 
+                      className="h-full bg-[#0F5132]" 
                       initial={{ width: 0 }}
                       animate={{ width: `${((currentStep + 1) / totalSteps) * 100}%` }}
                     />
                   </div>
-                  <span className="text-[10px] font-bold text-white/40 uppercase tracking-widest">
+                  <span className="text-[10px] font-bold text-[#475569] uppercase tracking-widest">
                     {currentStep + 1} / {totalSteps}
                   </span>
                 </div>
                 <button
                   onClick={handleComplete}
-                  className="text-white/30 hover:text-white transition-colors"
+                  className="text-[#475569] hover:text-[#2D2D2D] transition-colors cursor-pointer"
                 >
                   <X size={18} />
                 </button>
               </div>
 
               <div className="p-8 flex flex-col items-center text-center">
-                <div className="w-16 h-16 bg-cyan-400/10 rounded-full flex items-center justify-center mb-6 border border-cyan-400/20" style={{ boxShadow: 'inset 0 0 20px rgba(6,182,212,0.2)' }}>
-                  <Icon size={28} className="text-cyan-400 drop-shadow-[0_0_10px_rgba(6,182,212,0.5)]" />
+                <div className="w-16 h-16 bg-[#F8FAFC] border border-[#E2E8F0] rounded-full flex items-center justify-center mb-6">
+                  <Icon size={28} className="text-[#0F5132]" />
                 </div>
-                <h2 className="text-2xl font-black text-white mb-3 tracking-tight">
+                <h2 className="text-2xl font-black text-[#2D2D2D] mb-3 tracking-tight">
                   {step.title}
                 </h2>
-                <p className="text-white/50 leading-relaxed text-sm mb-6">
+                <p className="text-[#475569] leading-relaxed text-sm mb-6 font-medium">
                   {step.description}
                 </p>
 
                 {isFirst && !isAutoDemo && (
                   <button
                     onClick={() => setIsAutoDemo(true)}
-                    className="w-full flex items-center justify-center gap-2 px-5 py-3 mb-6 bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-xl text-xs font-bold hover:opacity-90 transition-all shadow-lg shadow-purple-500/20"
+                    className="w-full flex items-center justify-center gap-2 px-5 py-3 mb-6 bg-gradient-to-r from-[#0F5132] to-[#064E3B] text-white rounded-xl text-xs font-bold hover:opacity-90 transition-all shadow-lg shadow-[#0F5132]/20 cursor-pointer"
                   >
                     <Play size={14} fill="currentColor" /> Watch Auto Demo
                   </button>
                 )}
 
                 {isAutoDemo && (
-                  <div className="w-full bg-[#00d4ff]/10 border border-[#00d4ff]/20 rounded-xl p-3 mb-6 text-left flex items-center gap-2">
-                    <div className="w-2.5 h-2.5 rounded-full bg-red-500 animate-ping" />
-                    <span className="text-[11px] font-black uppercase text-[#00d4ff] tracking-wider">
+                  <div className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl p-3 mb-6 text-left flex items-center gap-2">
+                    <div className="w-2.5 h-2.5 rounded-full bg-[#0F5132] animate-ping" />
+                    <span className="text-[11px] font-black uppercase text-[#0F5132] tracking-wider">
                       Auto Demo Running (Watching System Simulation)
                     </span>
                   </div>
                 )}
 
                 {step.voiceDemo && !isAutoDemo && (
-                  <div className="w-full bg-white/5 border border-white/10 rounded-xl p-4 mb-6 text-left">
-                    <p className="text-[10px] font-bold text-cyan-400/80 uppercase tracking-widest mb-2 flex items-center gap-1.5">
+                  <div className="w-full bg-[#F1F5F9] border border-[#E2E8F0]/60 rounded-xl p-4 mb-6 text-left">
+                    <p className="text-[10px] font-bold text-[#0F5132] uppercase tracking-widest mb-2 flex items-center gap-1.5">
                       <Volume2 size={12} /> Try saying
                     </p>
-                    <p className="text-white font-semibold text-sm tracking-wide">{step.voiceDemo}</p>
+                    <p className="text-[#2D2D2D] font-bold text-sm tracking-wide">{step.voiceDemo}</p>
                   </div>
                 )}
 
                 {step.tip && !isAutoDemo && (
-                  <div className="w-full bg-purple-500/10 border border-purple-500/20 rounded-xl p-4 mb-6 flex items-start gap-3 text-left">
-                    <Sparkles size={16} className="text-purple-400 mt-0.5 flex-shrink-0" />
-                    <p className="text-purple-200/80 text-xs leading-relaxed">{step.tip}</p>
+                  <div className="w-full bg-[#F1F5F9] border border-[#E2E8F0]/60 rounded-xl p-4 mb-6 flex items-start gap-3 text-left">
+                    <Sparkles size={16} className="text-[#0F5132] mt-0.5 flex-shrink-0" />
+                    <p className="text-[#475569] text-xs leading-relaxed font-semibold">{step.tip}</p>
                   </div>
                 )}
 
@@ -416,14 +416,14 @@ const GuidedTour = ({ onComplete }) => {
                   {!isFirst && !isAutoDemo ? (
                     <button
                       onClick={handlePrev}
-                      className="text-white/40 hover:text-white text-sm font-bold transition-colors uppercase tracking-wider text-[11px]"
+                      className="text-[#475569] hover:text-[#2D2D2D] text-sm font-bold transition-colors uppercase tracking-wider text-[11px] cursor-pointer"
                     >
                       Back
                     </button>
                   ) : <div />}
                   <button
                     onClick={handleNext}
-                    className="flex items-center gap-2 px-6 py-3 bg-cyan-400 text-black rounded-xl text-sm font-black hover:bg-cyan-300 transition-colors shadow-[0_0_20px_rgba(6,182,212,0.4)]"
+                    className="flex items-center gap-2 px-6 py-3 bg-[#0F5132] hover:bg-[#064E3B] text-white rounded-xl text-sm font-bold transition-colors shadow-[0_0_20px_rgba(233,30,99,0.3)] cursor-pointer"
                   >
                     {isLast ? 'Start Shopping' : 'Next'} <ArrowRight size={16} />
                   </button>

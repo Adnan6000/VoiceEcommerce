@@ -77,7 +77,7 @@ const AdminUsers = () => {
                         placeholder="Search users by name or email..."
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
-                        className="input-dark pl-10 text-sm"
+                        className="input-dark input-with-icon text-sm"
                     />
                 </div>
             </motion.div>

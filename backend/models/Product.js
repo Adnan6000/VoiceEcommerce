@@ -14,6 +14,11 @@ const productSchema = mongoose.Schema({
         required: false,
         ref: 'Category'
     },
+    subcategory: {
+        type: String,
+        required: false,
+        default: ''
+    },
     // 3. LINK TO SUPPLIER (Source of Product)
     supplier: { //Source (Anomaly Fix)
         type: mongoose.Schema.Types.ObjectId,
@@ -91,7 +96,8 @@ const productSchema = mongoose.Schema({
         color: { type: String },
         size: { type: String },
         additionalPrice: { type: Number, default: 0 },
-        stock: { type: Number, default: 0 }
+        stock: { type: Number, default: 0 },
+        sku: { type: String }
     }],
     reviews: [{
         user: {
@@ -102,6 +108,7 @@ const productSchema = mongoose.Schema({
         name: { type: String, required: true },
         rating: { type: Number, required: true },
         comment: { type: String, required: true },
+        mediaUrl: { type: String, default: '' },
         createdAt: { type: Date, default: Date.now }
     }],
     specifications: [{
@@ -111,6 +118,25 @@ const productSchema = mongoose.Schema({
     isActive: {
         type: Boolean,
         default: true
+    },
+    comparePrice: {
+        type: Number
+    },
+    tags: [String],
+    saleExpiry: {
+        type: Date
+    },
+    lowStockThreshold: {
+        type: Number,
+        default: 10
+    },
+    avgRating: {
+        type: Number,
+        default: 0
+    },
+    reviewCount: {
+        type: Number,
+        default: 0
     },
     metaTitle: {
         type: String,

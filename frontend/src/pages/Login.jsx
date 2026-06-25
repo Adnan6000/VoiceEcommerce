@@ -59,10 +59,21 @@ const Login = () => {
               initial={{ scale: 0 }}
               animate={{ scale: 1 }}
               transition={{ delay: 0.2, type: "spring" }}
-              className="w-16 h-16 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-2xl flex items-center justify-center mx-auto mb-5 shadow-lg shadow-indigo-500/30"
+              className="relative w-20 h-20 mx-auto mb-3"
             >
-              <Zap size={28} className="text-white" />
+              <div className="absolute inset-0 bg-gradient-to-r from-[#F85606] to-[#D97706] rounded-2xl blur-md opacity-50" />
+              <img
+                src="/logo.png"
+                alt="VocoMart Logo"
+                className="relative w-20 h-20 object-cover rounded-2xl border border-[#E2E8F0]/30 shadow-lg bg-white"
+              />
             </motion.div>
+            <h1 className="text-2xl font-black text-white tracking-tight flex items-center justify-center gap-1.5 mb-1">
+              Voco<span className="text-[#F85606]">Mart</span>
+            </h1>
+            <span className="block text-[10px] font-bold text-[#F85606] tracking-[0.2em] uppercase mb-5">
+              Premium Store
+            </span>
             <h2 className="text-3xl font-black text-white tracking-tight">Welcome Back</h2>
             <p className="text-white/30 mt-2 text-sm">Sign in to complete your purchase</p>
           </div>
@@ -81,6 +92,7 @@ const Login = () => {
                   placeholder="you@example.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
+                  data-voice-field="email"
                 />
               </div>
             </div>

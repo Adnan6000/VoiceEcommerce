@@ -1,19 +1,530 @@
-import React, { useState, useEffect } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import React, { useState, useEffect, useMemo } from 'react';
+import styled from 'styled-components';
+import { useNavigate, useLocation, Link } from 'react-router-dom';
+import { motion, AnimatePresence } from 'framer-motion';
 import axios from 'axios';
+import { useDispatch } from 'react-redux';
+import { addToCart } from '../redux/cartSlice';
 import {
   User, Package, LogOut, CheckCircle, Clock, Shield,
-  MapPin, Phone, Mail, Calendar, ChevronRight, ShoppingBag, Settings
+  MapPin, Phone, Mail, Calendar, ChevronRight, ChevronDown, ShoppingBag, Settings, Heart, Trash2
 } from 'lucide-react';
 import SEO from '../components/SEO';
-import { motion, AnimatePresence } from 'framer-motion';
+
+// ==========================================
+// STYLED COMPONENTS FOR PROFILE PAGE
+// ==========================================
+
+const ProfilePageContainer = styled.div`
+  background-color: #F8F9FA;
+  min-height: 100vh;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  color: #1A1A2E;
+  padding: 40px 0 80px;
+  text-align: left;
+`;
+
+const ContentWrapper = styled.div`
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 24px;
+  
+  @media (max-width: 768px) {
+    padding: 0 16px;
+  }
+`;
+
+const ProfileLayout = styled.div`
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  gap: 32px;
+  align-items: start;
+  
+  @media (max-width: 992px) {
+    grid-template-columns: 1fr;
+  }
+`;
+
+// Left Sidebar Card
+const SidebarCard = styled.div`
+  background-color: #FFFFFF;
+  border: 1px solid rgba(26,26,46,0.08);
+  border-radius: 12px;
+  padding: 24px;
+  box-shadow: 0 4px 15px rgba(26,26,46,0.03);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  box-sizing: border-box;
+  position: sticky;
+  top: 130px;
+`;
+
+const AvatarContainer = styled.div`
+  width: 80px;
+  height: 80px;
+  border-radius: 16px;
+  background-color: #1A1A2E;
+  color: #FFFFFF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 32px;
+  font-weight: 800;
+  margin-bottom: 16px;
+  border: 2px solid #FFFFFF;
+  box-shadow: 0 4px 12px rgba(26,26,46,0.15);
+`;
+
+const UserName = styled.h2`
+  font-size: 18px;
+  font-weight: 800;
+  margin: 0 0 4px;
+`;
+
+const UserEmailText = styled.p`
+  font-size: 12px;
+  color: #8A8A8A;
+  margin: 0 0 16px;
+`;
+
+const AdminBadge = styled.span`
+  background-color: #FFF9E6;
+  color: #FFD700;
+  border: 1px solid rgba(255, 215, 0, 0.3);
+  font-size: 10px;
+  font-weight: 800;
+  padding: 4px 10px;
+  border-radius: 12px;
+  text-transform: uppercase;
+  margin-bottom: 20px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+`;
+
+const VerticalTabList = styled.nav`
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  border-top: 1px solid rgba(26,26,46,0.06);
+  padding-top: 20px;
+  margin-top: 8px;
+`;
+
+const TabLinkButton = styled.button`
+  background-color: ${props => props.active ? 'rgba(248, 86, 6, 0.08)' : 'transparent'};
+  color: ${props => props.active ? '#F85606' : '#1A1A2E'};
+  border: none;
+  border-radius: 6px;
+  padding: 10px 16px;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  transition: all 0.2s ease;
+  
+  &:hover {
+    background-color: rgba(248, 86, 6, 0.04);
+    color: #F85606;
+  }
+`;
+
+const LogoutButton = styled.button`
+  background-color: rgba(255, 59, 59, 0.05);
+  color: #FF3B3B;
+  border: 1px solid rgba(255, 59, 59, 0.1);
+  border-radius: 6px;
+  padding: 10px 16px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin-top: 16px;
+  
+  &:hover {
+    background-color: rgba(255, 59, 59, 0.1);
+  }
+`;
+
+// Right Content Card
+const ContentPanel = styled.div`
+  background-color: #FFFFFF;
+  border: 1px solid rgba(26,26,46,0.08);
+  border-radius: 12px;
+  padding: 30px;
+  box-shadow: 0 4px 15px rgba(26,26,46,0.03);
+  box-sizing: border-box;
+`;
+
+const PanelTitle = styled.h2`
+  font-size: 20px;
+  font-weight: 850;
+  margin: 0 0 24px;
+  border-bottom: 1.5px solid rgba(26,26,46,0.06);
+  padding-bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+`;
+
+// Form input fields
+const FormGroup = styled.div`
+  margin-bottom: 16px;
+`;
+
+const FieldLabel = styled.label`
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: #8A8A8A;
+  margin-bottom: 6px;
+`;
+
+const StyledInput = styled.input`
+  width: 100%;
+  padding: 12px 16px;
+  border-radius: 6px;
+  border: 1.5px solid rgba(26,26,46,0.15);
+  font-size: 14px;
+  outline: none;
+  font-family: inherit;
+  box-sizing: border-box;
+  
+  &:focus {
+    border-color: #F85606;
+  }
+`;
+
+const StyledTextarea = styled.textarea`
+  width: 100%;
+  padding: 12px 16px;
+  border-radius: 6px;
+  border: 1.5px solid rgba(26,26,46,0.15);
+  font-size: 14px;
+  outline: none;
+  font-family: inherit;
+  box-sizing: border-box;
+  resize: vertical;
+  
+  &:focus {
+    border-color: #F85606;
+  }
+`;
+
+const SubmitBtn = styled.button`
+  background-color: #F85606;
+  color: #FFFFFF;
+  border: none;
+  border-radius: 6px;
+  padding: 12px 24px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+  
+  &:hover:not(:disabled) {
+    background-color: #d94200;
+  }
+  
+  &:disabled {
+    opacity: 0.6;
+  }
+`;
+
+const AlertSuccess = styled.div`
+  background-color: #E8F8F2;
+  border: 1px solid rgba(0, 176, 116, 0.2);
+  color: #00B074;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 12px;
+  border-radius: 6px;
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+`;
+
+// Order History Cards
+const OrderCard = styled.div`
+  border: 1px solid rgba(26,26,46,0.08);
+  border-radius: 8px;
+  padding: 20px;
+  margin-bottom: 16px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.02);
+`;
+
+const OrderHeader = styled.div`
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  border-bottom: 1px solid rgba(26,26,46,0.06);
+  padding-bottom: 12px;
+  margin-bottom: 12px;
+`;
+
+const OrderIdText = styled.span`
+  font-family: monospace;
+  font-size: 12px;
+  font-weight: 700;
+  color: #8A8A8A;
+`;
+
+// Custom Order Badges
+const StatusBadge = styled.span`
+  color: #FFFFFF;
+  background-color: ${props => 
+    props.status === 'Delivered' ? '#00B074' : 
+    props.status === 'Shipped' ? '#0084FF' : '#F85606'
+  };
+  font-size: 11px;
+  font-weight: 700;
+  padding: 6px 12px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+`;
+
+const OrderItemsList = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+`;
+
+const OrderItemRow = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background-color: #F8F9FA;
+  padding: 10px;
+  border-radius: 6px;
+`;
+
+const OrderItemName = styled.span`
+  font-size: 13px;
+  font-weight: 600;
+  flex-grow: 1;
+`;
+
+const OrderItemQty = styled.span`
+  font-size: 12px;
+  color: #8A8A8A;
+`;
+
+const OrderItemCost = styled.span`
+  font-size: 13px;
+  font-weight: 750;
+`;
+
+const OrderFooter = styled.div`
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(26,26,46,0.06);
+`;
+
+const OrderTotalText = styled.span`
+  font-size: 16px;
+  font-weight: 850;
+  color: #F85606;
+`;
+
+// Wishlist Grid Styles
+const WishlistGrid = styled.div`
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  
+  @media (max-width: 992px) {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  @media (max-width: 480px) {
+    grid-template-columns: 1fr;
+  }
+`;
+
+const WishlistCard = styled.div`
+  background-color: #FFFFFF;
+  border: 1px solid rgba(26,26,46,0.08);
+  border-radius: 8px;
+  padding: 12px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+`;
+
+const WishlistThumb = styled.img`
+  width: 100%;
+  height: 120px;
+  object-fit: contain;
+  background-color: #F8F9FA;
+  border-radius: 6px;
+  padding: 8px;
+  box-sizing: border-box;
+`;
+
+const WishlistPrice = styled.span`
+  color: #F85606;
+  font-size: 14px;
+  font-weight: 850;
+`;
+
+const WishlistDeleteBtn = styled.button`
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  background-color: #FFFFFF;
+  border: 1px solid rgba(26,26,46,0.1);
+  color: #8A8A8A;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 5;
+  
+  &:hover {
+    color: #FF3B3B;
+    background-color: #FFF0F0;
+  }
+`;
+
+// Timeline Styled Components
+const TimelineContainer = styled.div`
+  margin-top: 20px;
+  border-left: 2px solid #E5E7EB;
+  padding-left: 20px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+`;
+
+const TimelineStep = styled.div`
+  position: relative;
+  display: flex;
+  gap: 16px;
+  text-align: left;
+`;
+
+const TimelineDot = styled.div`
+  position: absolute;
+  left: -27px;
+  top: 4px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background-color: ${props => props.$active ? '#F85606' : '#9CA3AF'};
+  border: 2px solid #FFFFFF;
+  box-shadow: 0 0 0 2px ${props => props.$active ? 'rgba(248, 86, 6, 0.2)' : 'transparent'};
+  transition: all 0.3s ease;
+`;
+
+const TimelineContent = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+`;
+
+const TimelineStatus = styled.span`
+  font-size: 13px;
+  font-weight: 700;
+  color: #1A1A2E;
+`;
+
+const TimelineNote = styled.span`
+  font-size: 12px;
+  color: #6B7280;
+`;
+
+const TimelineTime = styled.span`
+  font-size: 11px;
+  color: #9CA3AF;
+`;
+
+const ExpandedDetails = styled(motion.div)`
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px dashed rgba(26, 26, 46, 0.08);
+  overflow: hidden;
+`;
+
+const DetailsGrid = styled.div`
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 20px;
+  
+  @media (max-width: 480px) {
+    grid-template-columns: 1fr;
+  }
+`;
+
+const DetailsBlock = styled.div`
+  background-color: #F9FAFB;
+  border: 1px solid #E5E7EB;
+  border-radius: 8px;
+  padding: 12px;
+`;
+
+const DetailsBlockTitle = styled.h4`
+  font-size: 12px;
+  font-weight: 700;
+  color: #374151;
+  margin: 0 0 8px;
+  text-transform: uppercase;
+`;
+
+const DetailsBlockText = styled.p`
+  font-size: 13px;
+  color: #4B5563;
+  margin: 0;
+  line-height: 1.4;
+`;
+
+// ==========================================
+// REACT PROFILE COMPONENT
+// ==========================================
 
 const Profile = () => {
   const [orders, setOrders] = useState([]);
+  const [allProducts, setAllProducts] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState('orders');
   const [expandedOrderId, setExpandedOrderId] = useState(null);
   
+  const location = useLocation();
+  const navigate = useNavigate();
+  const dispatch = useDispatch();
+
+  // Extract initial tab from URL params (?tab=settings etc)
+  const tabParam = new URLSearchParams(location.search).get('tab');
+  const [activeTab, setActiveTab] = useState(tabParam || 'orders'); // orders, wishlist, addresses, settings
+
+  useEffect(() => {
+    if (tabParam) {
+      setActiveTab(tabParam);
+    }
+  }, [tabParam]);
+
   let userInfo = {};
   try {
     const stored = localStorage.getItem('userInfo');
@@ -24,16 +535,33 @@ const Profile = () => {
     console.error("Error parsing userInfo:", error);
   }
 
-  // Form states
+  // Profile fields state
   const [name, setName] = useState(userInfo.name || '');
   const [email, setEmail] = useState(userInfo.email || '');
   const [phone, setPhone] = useState(userInfo.phone || '');
   const [shippingAddress, setShippingAddress] = useState(userInfo.shippingAddress || '');
   const [password, setPassword] = useState('');
+  
   const [updateLoading, setUpdateLoading] = useState(false);
   const [updateSuccess, setUpdateSuccess] = useState(false);
 
-  const navigate = useNavigate();
+  // Wishlist state loading
+  const [wishlist, setWishlist] = useState(() => {
+    try {
+      const stored = localStorage.getItem('vocomart_wishlist');
+      return stored ? JSON.parse(stored) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const handleRemoveWishlist = (productId) => {
+    setWishlist((prev) => {
+      const updated = prev.filter((id) => id !== productId);
+      localStorage.setItem('vocomart_wishlist', JSON.stringify(updated));
+      return updated;
+    });
+  };
 
   useEffect(() => {
     if (!userInfo || !userInfo.token) {
@@ -41,29 +569,35 @@ const Profile = () => {
       return;
     }
 
-    const fetchMyOrders = async () => {
-      try {
-        const config = {
-          headers: {
-            Authorization: `Bearer ${userInfo.token}`
-          }
-        };
+    // Set initial values from userInfo if they changed
+    setName(userInfo.name || '');
+    setEmail(userInfo.email || '');
+    setPhone(userInfo.phone || '');
+    setShippingAddress(userInfo.shippingAddress || '');
 
-        const { data } = await axios.get(`${import.meta.env.VITE_BACKEND_URL}/api/orders/myorders`, config);
-        setOrders(data);
-        setLoading(false);
+    const fetchData = async () => {
+      try {
+        const config = { headers: { Authorization: `Bearer ${userInfo.token}` } };
+        // Fetch My Orders
+        const { data: orderData } = await axios.get(`${import.meta.env.VITE_BACKEND_URL}/api/orders/myorders`, config);
+        setOrders(orderData);
+        
+        // Fetch All Products (for Wishlist display)
+        const { data: prodData } = await axios.get(`${import.meta.env.VITE_BACKEND_URL}/api/products`);
+        setAllProducts(prodData.products || prodData);
       } catch (error) {
-        console.error("Error fetching orders:", error);
+        console.error("Error fetching profile page data:", error);
+      } finally {
         setLoading(false);
       }
     };
 
-    fetchMyOrders();
-  }, [navigate]);
+    fetchData();
+  }, [navigate, localStorage.getItem('userInfo')]);
 
   const handleLogout = () => {
     localStorage.removeItem('userInfo');
-    navigate('/login');
+    window.location.href = '/login';
   };
 
   const handleUpdateProfile = async (e) => {
@@ -77,302 +611,363 @@ const Profile = () => {
       
       localStorage.setItem('userInfo', JSON.stringify({ ...data, token: userInfo.token }));
       setUpdateSuccess(true);
+      setPassword('');
       setTimeout(() => setUpdateSuccess(false), 3000);
     } catch (error) {
-      alert(error.response?.data?.message || 'Update failed');
+      alert(error.response?.data?.message || 'Update profile failed');
     } finally {
       setUpdateLoading(false);
     }
   };
 
-  const getStatusColor = (status) => {
-    switch (status) {
-      case 'Delivered': return 'text-green-400 bg-green-400/10 border-green-400/20';
-      case 'Processing': return 'text-yellow-400 bg-yellow-400/10 border-yellow-400/20';
-      case 'Shipped': return 'text-cyan-400 bg-cyan-400/10 border-cyan-400/20';
-      default: return 'text-white/30 bg-white/5 border-white/10';
-    }
+  const wishlistedProducts = useMemo(() => {
+    return allProducts.filter(p => wishlist.includes(p._id));
+  }, [allProducts, wishlist]);
+
+  const handleAddToCartFromWishlist = (product) => {
+    if (product.countInStock <= 0) return;
+    dispatch(addToCart({
+      ...product,
+      selectedColor: product.colors?.[0] || '',
+      selectedSize: product.sizes?.[0] || '',
+      quantity: 1
+    }));
+    alert("Added to cart!");
   };
 
   if (!userInfo || !userInfo.token) return null;
 
   return (
-    <div className="w-full">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <SEO title="My Profile" description="View your VocoMart order history and account details." keywords="profile, orders, vocomart account" />
+    <ProfilePageContainer>
+      <SEO title="My Account Profile" description="Manage your VocoMart orders, addresses, and account credentials." />
+      <ContentWrapper>
+        <ProfileLayout>
+          {/* LEFT USER SIDEBAR CARD */}
+          <SidebarCard>
+            <AvatarContainer>
+              {userInfo.name?.charAt(0).toUpperCase()}
+            </AvatarContainer>
+            <UserName>{userInfo.name}</UserName>
+            <UserEmailText>{userInfo.email}</UserEmailText>
 
-        <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
+            {userInfo.isAdmin && (
+              <AdminBadge>
+                <Shield size={11} />
+                <span>Admin Account</span>
+              </AdminBadge>
+            )}
 
-          {/* Left Sidebar - User Info */}
-          <motion.div
-            initial={{ opacity: 0, x: -30 }}
-            animate={{ opacity: 1, x: 0 }}
-            className="lg:col-span-1"
-          >
-            <div className="glass-card p-6 text-center sticky top-28">
-              <div className="w-20 h-20 bg-gradient-to-br from-cyan-500 to-purple-600 rounded-2xl flex items-center justify-center mx-auto mb-5 shadow-lg shadow-cyan-500/20">
-                <User size={36} className="text-white" />
-              </div>
-              <h2 className="text-xl font-black text-white">{userInfo.name}</h2>
-              <p className="text-white/30 text-xs mt-1 mb-4">{userInfo.email}</p>
+            {/* Sidebar vertical navigation */}
+            <VerticalTabList>
+              <TabLinkButton active={activeTab === 'orders'} onClick={() => navigate('/profile?tab=orders')}>
+                <Package size={16} />
+                <span>Order History</span>
+              </TabLinkButton>
 
-              {userInfo.isAdmin && (
-                <span className="inline-flex items-center gap-1 bg-amber-400/10 text-amber-400 px-3 py-1 rounded-full text-[10px] font-bold border border-amber-400/20 mb-4">
-                  <Shield size={10} /> Admin Account
-                </span>
-              )}
+              <TabLinkButton active={activeTab === 'wishlist'} onClick={() => navigate('/profile?tab=wishlist')}>
+                <Heart size={16} />
+                <span>My Wishlist</span>
+              </TabLinkButton>
 
-              <div className="border-t border-white/10 pt-4 mt-4 space-y-2">
-                <div className="flex items-center gap-2 text-xs text-white/30">
-                  <Mail size={12} className="text-cyan-400" />
-                  {userInfo.email}
-                </div>
-                {userInfo.phone && (
-                  <div className="flex items-center gap-2 text-xs text-white/30">
-                    <Phone size={12} className="text-cyan-400" />
-                    {userInfo.phone}
-                  </div>
-                )}
-                <div className="flex items-center gap-2 text-xs text-white/30">
-                  <Calendar size={12} className="text-cyan-400" />
-                  Member since {new Date(userInfo.createdAt || Date.now()).getFullYear()}
-                </div>
-              </div>
+              <TabLinkButton active={activeTab === 'addresses'} onClick={() => navigate('/profile?tab=addresses')}>
+                <MapPin size={16} />
+                <span>My Addresses</span>
+              </TabLinkButton>
 
-              <motion.button
-                whileTap={{ scale: 0.95 }}
-                type="button"
-                onClick={() => setActiveTab('settings')}
-                className={`w-full flex items-center justify-center gap-2 py-2.5 rounded-xl font-bold transition-all text-sm mt-4 border ${
-                  activeTab === 'settings'
-                    ? 'bg-cyan-400/20 text-cyan-400 border-cyan-400/20'
-                    : 'bg-white/5 text-white/50 hover:bg-white/10 border-white/10'
-                }`}
-              >
-                <Settings size={16} /> Account Settings
-              </motion.button>
+              <TabLinkButton active={activeTab === 'settings'} onClick={() => navigate('/profile?tab=settings')}>
+                <Settings size={16} />
+                <span>Account Settings</span>
+              </TabLinkButton>
+            </VerticalTabList>
 
-              <motion.button
-                whileTap={{ scale: 0.95 }}
-                type="button"
-                onClick={handleLogout}
-                className="w-full flex items-center justify-center gap-2 bg-red-500/10 text-red-400 hover:bg-red-500/20 py-2.5 rounded-xl font-bold transition-colors text-sm border border-red-500/10 mt-2"
-              >
-                <LogOut size={16} /> Logout
-              </motion.button>
-            </div>
-          </motion.div>
+            <LogoutButton onClick={handleLogout}>
+              <LogOut size={16} />
+              <span>Log Out</span>
+            </LogoutButton>
+          </SidebarCard>
 
-          {/* Right Content */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.1 }}
-            className="lg:col-span-3"
-          >
-            {/* Tabs */}
-            <div className="flex gap-2 mb-6">
-              <button
-                type="button"
-                onClick={() => setActiveTab('orders')}
-                className={`flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-bold transition-all ${
-                  activeTab === 'orders'
-                    ? 'bg-cyan-400/20 text-cyan-400 border border-cyan-400/20'
-                    : 'bg-white/5 text-white/30 border border-white/10 hover:text-white/60'
-                }`}
-              >
-                <Package size={16} /> Order History
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveTab('settings')}
-                className={`flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-bold transition-all ${
-                  activeTab === 'settings'
-                    ? 'bg-cyan-400/20 text-cyan-400 border border-cyan-400/20'
-                    : 'bg-white/5 text-white/30 border border-white/10 hover:text-white/60'
-                }`}
-              >
-                <Settings size={16} /> Account Settings
-              </button>
-            </div>
-
+          {/* RIGHT PANELS CONTENT CARDS */}
+          <ContentPanel>
             {activeTab === 'orders' && (
               <div>
-                <h2 className="text-2xl font-black text-white mb-6 flex items-center gap-3">
-                  <Package className="text-cyan-400" size={24} /> Order History
-                </h2>
+                <PanelTitle>
+                  <Package size={20} style={{ color: '#F85606' }} />
+                  <span>Order History</span>
+                </PanelTitle>
 
                 {loading ? (
-                  <div className="space-y-4">
-                    {[1, 2, 3].map(i => (
-                      <div key={i} className="skeleton-card p-6">
-                        <div className="skeleton h-4 w-48 rounded mb-3" />
-                        <div className="skeleton h-6 w-32 rounded mb-2" />
-                        <div className="skeleton h-3 w-24 rounded" />
-                      </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                    {[1, 2].map((i) => (
+                      <div key={i} style={{ height: '140px', backgroundColor: '#F8F9FA', borderRadius: '8px' }} className="skeleton" />
                     ))}
                   </div>
                 ) : orders.length === 0 ? (
-                  <div className="glass-card p-16 text-center mb-6">
-                    <div className="w-20 h-20 bg-cyan-400/10 rounded-2xl flex items-center justify-center mx-auto mb-6">
-                      <ShoppingBag size={40} className="text-cyan-400/40" />
-                    </div>
-                    <h3 className="text-xl font-bold text-white mb-3">No orders yet</h3>
-                    <p className="text-white/30 text-sm mb-6">Start shopping to see your order history here.</p>
-                    <motion.button
-                      whileTap={{ scale: 0.95 }}
-                      onClick={() => navigate('/')}
-                      className="btn-primary px-8 py-3"
-                    >
+                  <div style={{ padding: '60px 20px', textAlign: 'center' }}>
+                    <ShoppingBag size={48} style={{ color: '#8A8A8A', marginBottom: '16px' }} />
+                    <h3 style={{ margin: '0 0 8px', fontWeight: '800' }}>No Orders Found</h3>
+                    <p style={{ color: '#8A8A8A', fontSize: '13px', margin: '0 0 16px' }}>You haven't placed any orders yet on our platform.</p>
+                    <Link to="/" style={{ backgroundColor: '#F85606', color: '#FFFFFF', fontWeight: '750', padding: '10px 24px', borderRadius: '4px', textDecoration: 'none', display: 'inline-block' }}>
                       Start Shopping
-                    </motion.button>
+                    </Link>
                   </div>
                 ) : (
-                  <div className="space-y-4">
-                     {orders.map((order, index) => {
-                       if (!order) return null;
-                       return (
-                        <motion.div
-                          key={order._id}
-                          initial={{ opacity: 0, y: 10 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          transition={{ delay: index * 0.05 }}
-                          className="glass-card p-6 hover:border-cyan-500/20 transition-all group cursor-pointer"
-                        >
-                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                            <div className="flex-1">
-                              <div className="flex items-center gap-3 mb-2">
-                                <p className="text-[10px] text-white/20 font-mono tracking-wider uppercase">
-                                  ORDER #{order._id?.substring(0, 12)}
-                                </p>
-                                <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border ${order.isDelivered ? getStatusColor('Delivered') : getStatusColor('Processing')
-                                  }`}>
-                                  {order.isDelivered ? (
-                                    <><CheckCircle size={12} /> Delivered</>
-                                  ) : (
-                                    <><Clock size={12} /> Processing</>
-                                  )}
-                                </span>
-                              </div>
-  
-                              <p className="text-2xl font-black grad-text mb-1">
-                                Rs. {order.totalPrice?.toLocaleString()}
-                              </p>
-  
-                              <p className="text-xs text-white/30">
-                                {order.createdAt ? new Date(order.createdAt).toLocaleDateString('en-US', {
-                                  year: 'numeric', month: 'long', day: 'numeric',
-                                  hour: '2-digit', minute: '2-digit'
-                                }) : 'Date N/A'}
-                              </p>
-  
-                              {order.trackingId && (
-                                <div className="mt-3 flex flex-wrap gap-2 items-center">
-                                  <div className="inline-flex items-center gap-2 bg-cyan-400/5 border border-cyan-400/10 px-3 py-1.5 rounded-lg">
-                                    <Package size={12} className="text-cyan-400" />
-                                    <span className="text-[10px] text-white/40">
-                                      {order.courierService}: <span className="font-mono text-white font-bold tracking-widest">{order.trackingId}</span>
-                                    </span>
-                                  </div>
-                                  <Link
-                                    to={`/track?id=${order._id}`}
-                                    className="text-[10px] bg-cyan-400/10 border border-cyan-400/20 hover:bg-cyan-400 hover:text-black text-cyan-400 px-3 py-1.5 rounded-lg transition-all font-bold uppercase tracking-wider"
-                                  >
-                                    Track Shipment
-                                  </Link>
-                                </div>
-                              )}
+                  <div>
+                    {orders.map((order) => {
+                      // Determine status
+                      let status = 'Processing';
+                      if (order.isDelivered) {
+                        status = 'Delivered';
+                      } else if (order.isShipped) {
+                        status = 'Shipped';
+                      }
+                      
+                      const isExpanded = expandedOrderId === order._id;
+                      
+                      return (
+                        <OrderCard key={order._id} style={{ cursor: 'pointer' }} onClick={() => setExpandedOrderId(isExpanded ? null : order._id)}>
+                          <OrderHeader>
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                              <OrderIdText>ORDER REFERENCE: #{order._id}</OrderIdText>
+                              <span style={{ fontSize: '11px', color: '#8A8A8A', fontWeight: '500' }}>
+                                Placed on: {new Date(order.createdAt).toLocaleDateString()}
+                              </span>
                             </div>
-  
-                            <motion.button
-                              onClick={() => setExpandedOrderId(expandedOrderId === order._id ? null : order._id)}
-                              whileHover={{ x: 3 }}
-                              className="flex items-center gap-1 text-xs text-cyan-400/60 group-hover:text-cyan-400 transition-colors font-medium"
-                            >
-                              {expandedOrderId === order._id ? 'Hide Details' : 'View Details'} <ChevronRight size={14} className={expandedOrderId === order._id ? 'rotate-90 transition-transform' : 'transition-transform'} />
-                            </motion.button>
-                          </div>
-  
-                          {/* Order Details Expansion */}
+                            
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                              <StatusBadge status={status}>
+                                {status === 'Delivered' ? <CheckCircle size={12} /> : <Clock size={12} />}
+                                <span>{status}</span>
+                              </StatusBadge>
+                              <ChevronRight size={16} style={{ transform: isExpanded ? 'rotate(90deg)' : 'none', transition: 'transform 0.2s ease', color: '#8A8A8A' }} />
+                            </div>
+                          </OrderHeader>
+
+                          <OrderItemsList>
+                            {(order.items || order.orderItems)?.map((item, idx) => (
+                              <OrderItemRow key={idx}>
+                                <img src={item.image} alt={item.name} style={{ width: '44px', height: '44px', objectFit: 'contain', border: '1px solid #eee', borderRadius: '4px', backgroundColor: '#fff', padding: '2px' }} />
+                                <OrderItemName>{item.name}</OrderItemName>
+                                <OrderItemQty>x{item.qty}</OrderItemQty>
+                                <OrderItemCost>Rs. {(item.price || item.priceAtPurchase)?.toLocaleString()}</OrderItemCost>
+                              </OrderItemRow>
+                            ))}
+                          </OrderItemsList>
+
                           <AnimatePresence>
-                            {expandedOrderId === order._id && (
-                              <motion.div
-                                initial={{ opacity: 0, height: 0 }}
-                                animate={{ opacity: 1, height: 'auto' }}
-                                exit={{ opacity: 0, height: 0 }}
-                                className="overflow-hidden mt-4 pt-4 border-t border-white/10"
+                            {isExpanded && (
+                              <ExpandedDetails
+                                initial={{ height: 0, opacity: 0 }}
+                                animate={{ height: 'auto', opacity: 1 }}
+                                exit={{ height: 0, opacity: 0 }}
+                                transition={{ duration: 0.3 }}
+                                onClick={(e) => e.stopPropagation()} // prevent collapsing when clicking internal details
                               >
-                                <h4 className="text-xs font-bold text-white/50 mb-3 uppercase tracking-wider">Order Items</h4>
-                                <div className="space-y-3">
-                                  {(order.items || order.orderItems)?.map((item, i) => (
-                                    <div key={i} className="flex items-center gap-4 bg-white/5 p-3 rounded-xl">
-                                      <img src={item.image} alt={item.name} className="w-12 h-12 rounded-lg object-cover bg-black/50" />
-                                      <div className="flex-1">
-                                        <p className="text-sm font-bold text-white">{item.name}</p>
-                                        <p className="text-[10px] text-white/40">Qty: {item.qty} {item.color ? `| Color: ${item.color}` : ''} {item.size ? `| Size: ${item.size}` : ''}</p>
-                                      </div>
-                                      <p className="text-sm font-bold text-cyan-400">Rs. {(item.price ?? item.priceAtPurchase)?.toLocaleString()}</p>
-                                    </div>
-                                  ))}
-                                </div>
-                                <div className="mt-4 pt-3 border-t border-white/5 flex justify-between text-xs">
-                                  <span className="text-white/40">Shipping Address</span>
-                                  <span className="text-white/80 text-right max-w-[200px]">
-                                    {order.shippingAddress ? `${order.shippingAddress.address || ''}, ${order.shippingAddress.city || ''}` : 'N/A'}
-                                  </span>
-                                </div>
-                              </motion.div>
+                                <DetailsGrid>
+                                  <DetailsBlock>
+                                    <DetailsBlockTitle>Shipping Information</DetailsBlockTitle>
+                                    <DetailsBlockText>
+                                      <strong>Courier Service:</strong> {order.courierService || 'TCS'}<br />
+                                      {order.trackingId && <><strong>Tracking ID:</strong> {order.trackingId}<br /></>}
+                                      <strong>Address:</strong> {order.shippingAddress?.address}, {order.shippingAddress?.city}, {order.shippingAddress?.postalCode}<br />
+                                      <strong>Country:</strong> {order.shippingAddress?.country || 'Pakistan'}
+                                    </DetailsBlockText>
+                                  </DetailsBlock>
+                                  <DetailsBlock>
+                                    <DetailsBlockTitle>Payment & Billing</DetailsBlockTitle>
+                                    <DetailsBlockText>
+                                      <strong>Payment Method:</strong> {order.paymentMethod || 'COD'}<br />
+                                      <strong>Payment Status:</strong> {order.isPaid ? `Paid at ${new Date(order.paidAt).toLocaleDateString()}` : 'Cash on Delivery (Pending)'}<br />
+                                      {order.couponCode && <><strong>Coupon Applied:</strong> {order.couponCode} (-Rs. {order.couponDiscount?.toLocaleString()})<br /></>}
+                                      <strong>Subtotal:</strong> Rs. {(order.subtotal || (order.totalPrice - (order.shippingCost || 0) + (order.couponDiscount || 0)))?.toLocaleString()}<br />
+                                      <strong>Shipping Cost:</strong> Rs. {order.shippingCost || 0}
+                                    </DetailsBlockText>
+                                  </DetailsBlock>
+                                </DetailsGrid>
+
+                                <DetailsBlockTitle>Delivery Milestone Timeline</DetailsBlockTitle>
+                                {order.statusHistory && order.statusHistory.length > 0 ? (
+                                  <TimelineContainer>
+                                    {order.statusHistory.map((history, hIdx) => (
+                                      <TimelineStep key={hIdx}>
+                                        <TimelineDot $active={hIdx === order.statusHistory.length - 1} />
+                                        <TimelineContent>
+                                          <TimelineStatus>{history.status}</TimelineStatus>
+                                          {history.note && <TimelineNote>{history.note}</TimelineNote>}
+                                          <TimelineTime>{new Date(history.updatedAt).toLocaleString('en-PK')}</TimelineTime>
+                                        </TimelineContent>
+                                      </TimelineStep>
+                                    ))}
+                                  </TimelineContainer>
+                                ) : (
+                                  <div style={{ fontStyle: 'italic', fontSize: '12px', color: '#8A8A8A', padding: '10px 0' }}>
+                                    No status timeline history logged.
+                                  </div>
+                                )}
+                              </ExpandedDetails>
                             )}
                           </AnimatePresence>
-                        </motion.div>
-                       );
-                     })}
+
+                          <OrderFooter>
+                            <span style={{ fontSize: '13px', fontWeight: '600', color: '#8A8A8A' }}>Total amount paid:</span>
+                            <OrderTotalText>Rs. {order.totalPrice?.toLocaleString()}</OrderTotalText>
+                          </OrderFooter>
+                        </OrderCard>
+                      );
+                    })}
                   </div>
                 )}
+              </div>
+            )}
+
+            {activeTab === 'wishlist' && (
+              <div>
+                <PanelTitle>
+                  <Heart size={20} style={{ color: '#F85606' }} />
+                  <span>My Wishlist</span>
+                </PanelTitle>
+
+                {wishlistedProducts.length === 0 ? (
+                  <div style={{ padding: '60px 20px', textAlign: 'center' }}>
+                    <Heart size={48} style={{ color: '#8A8A8A', marginBottom: '16px' }} />
+                    <h3 style={{ margin: '0 0 8px', fontWeight: '800' }}>Your wishlist is empty</h3>
+                    <p style={{ color: '#8A8A8A', fontSize: '13px', margin: '0 0 16px' }}>Save your favorite items here to purchase them later.</p>
+                    <Link to="/" style={{ backgroundColor: '#F85606', color: '#FFFFFF', fontWeight: '750', padding: '10px 24px', borderRadius: '4px', textDecoration: 'none', display: 'inline-block' }}>
+                      Add Products
+                    </Link>
+                  </div>
+                ) : (
+                  <WishlistGrid>
+                    {wishlistedProducts.map((p) => (
+                      <WishlistCard key={p._id}>
+                        <WishlistDeleteBtn onClick={() => handleRemoveWishlist(p._id)} title="Remove from wishlist">
+                          <Trash2 size={14} />
+                        </WishlistDeleteBtn>
+                        
+                        <Link to={`/product/${p._id}`} style={{ textDecoration: 'none', color: 'inherit' }}>
+                          <WishlistThumb src={p.image || p.images?.[0]} alt={p.name} />
+                          <h4 style={{ fontSize: '12px', fontWeight: '700', margin: '8px 0 4px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                            {p.name}
+                          </h4>
+                        </Link>
+                        
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 'auto' }}>
+                          <WishlistPrice>Rs. {p.price?.toLocaleString()}</WishlistPrice>
+                          <button
+                            onClick={() => handleAddToCartFromWishlist(p)}
+                            disabled={p.countInStock <= 0}
+                            style={{ backgroundColor: '#F85606', border: 'none', color: '#FFFFFF', padding: '6px 12px', borderRadius: '4px', fontSize: '11px', fontWeight: '700', cursor: 'pointer' }}
+                          >
+                            Add to Bag
+                          </button>
+                        </div>
+                      </WishlistCard>
+                    ))}
+                  </WishlistGrid>
+                )}
+              </div>
+            )}
+
+            {activeTab === 'addresses' && (
+              <div>
+                <PanelTitle>
+                  <MapPin size={20} style={{ color: '#F85606' }} />
+                  <span>My Addresses</span>
+                </PanelTitle>
+
+                <div style={{ border: '1px solid rgba(26,26,46,0.08)', borderRadius: '8px', padding: '20px', backgroundColor: '#F8F9FA' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px', fontWeight: '700' }}>
+                    <MapPin size={16} style={{ color: '#F85606' }} />
+                    <span>Default Shipping Destination</span>
+                  </div>
+                  
+                  {shippingAddress ? (
+                    <p style={{ fontSize: '14px', lineHeight: '1.5', margin: 0, fontWeight: '500' }}>
+                      {shippingAddress}
+                    </p>
+                  ) : (
+                    <p style={{ fontSize: '13px', color: '#8A8A8A', fontStyle: 'italic', margin: 0 }}>
+                      No address registered. Update your addresses in the account settings tab.
+                    </p>
+                  )}
+                </div>
               </div>
             )}
 
             {activeTab === 'settings' && (
-              <div className="glass-card p-8">
-                <h2 className="text-2xl font-black text-white mb-6">Account Settings</h2>
-                <form onSubmit={handleUpdateProfile} className="space-y-6">
-                  <div>
-                    <label className="text-xs font-bold text-white/40 uppercase tracking-wider mb-2 block">Full Name</label>
-                    <input type="text" className="input-dark" value={name} onChange={e => setName(e.target.value)} required />
-                  </div>
-                  <div>
-                    <label className="text-xs font-bold text-white/40 uppercase tracking-wider mb-2 block">Email Address</label>
-                    <input type="email" className="input-dark" value={email} onChange={e => setEmail(e.target.value)} required />
-                  </div>
-                  <div>
-                    <label className="text-xs font-bold text-white/40 uppercase tracking-wider mb-2 block">Phone Number</label>
-                    <input type="tel" className="input-dark" placeholder="+92 300 0000000" value={phone} onChange={e => setPhone(e.target.value)} />
-                  </div>
-                  <div>
-                    <label className="text-xs font-bold text-white/40 uppercase tracking-wider mb-2 block">Shipping Address</label>
-                    <textarea className="input-dark" rows="3" placeholder="Enter your default shipping address" value={shippingAddress} onChange={e => setShippingAddress(e.target.value)}></textarea>
-                  </div>
-                  <div>
-                    <label className="text-xs font-bold text-white/40 uppercase tracking-wider mb-2 block">New Password (Optional)</label>
-                    <input type="password" className="input-dark" placeholder="Leave blank to keep current" value={password} onChange={e => setPassword(e.target.value)} />
-                  </div>
-                  
-                  {updateSuccess && (
-                    <div className="bg-green-500/10 border border-green-500/20 text-green-400 text-sm p-3 rounded-xl flex items-center gap-2">
-                      <CheckCircle size={16} /> Profile updated successfully!
-                    </div>
-                  )}
+              <div>
+                <PanelTitle>
+                  <Settings size={20} style={{ color: '#F85606' }} />
+                  <span>Account Settings</span>
+                </PanelTitle>
 
-                  <button type="submit" disabled={updateLoading} className="btn-primary px-8 py-3 text-sm font-bold w-full sm:w-auto">
-                    {updateLoading ? 'Saving...' : 'Save Changes'}
-                  </button>
+                {updateSuccess && (
+                  <AlertSuccess>
+                    <CheckCircle size={16} />
+                    <span>Profile credentials updated successfully!</span>
+                  </AlertSuccess>
+                )}
+
+                <form onSubmit={handleUpdateProfile}>
+                  <FormGroup>
+                    <FieldLabel>Full Name</FieldLabel>
+                    <StyledInput
+                      type="text"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      required
+                    />
+                  </FormGroup>
+
+                  <FormGroup>
+                    <FieldLabel>Email Address</FieldLabel>
+                    <StyledInput
+                      type="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      required
+                    />
+                  </FormGroup>
+
+                  <FormGroup>
+                    <FieldLabel>Phone Number</FieldLabel>
+                    <StyledInput
+                      type="tel"
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                      placeholder="e.g. 03001234567"
+                    />
+                  </FormGroup>
+
+                  <FormGroup>
+                    <FieldLabel>Default Shipping Address</FieldLabel>
+                    <StyledTextarea
+                      rows="3"
+                      value={shippingAddress}
+                      onChange={(e) => setShippingAddress(e.target.value)}
+                      placeholder="Enter address details"
+                    />
+                  </FormGroup>
+
+                  <FormGroup>
+                    <FieldLabel>Change Password (leave blank to keep current)</FieldLabel>
+                    <StyledInput
+                      type="password"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder="New password"
+                    />
+                  </FormGroup>
+
+                  <SubmitBtn type="submit" disabled={updateLoading}>
+                    {updateLoading ? 'Saving Changes...' : 'Save Profile Changes'}
+                  </SubmitBtn>
                 </form>
               </div>
             )}
-          </motion.div>
-        </div>
-      </div>
-    </div>
+          </ContentPanel>
+        </ProfileLayout>
+      </ContentWrapper>
+    </ProfilePageContainer>
   );
 };
 

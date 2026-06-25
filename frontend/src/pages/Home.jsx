@@ -1,22 +1,54 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { useSearchParams, Link, useNavigate } from 'react-router-dom';
+import { motion, AnimatePresence } from 'framer-motion';
+import { useDispatch } from 'react-redux';
 import axios from 'axios';
 import {
-  ShoppingBag, Star, Sparkles, Zap, ArrowRight, Mic, Eye,
+  ShoppingBag, Star, Zap, ArrowRight, Mic, Eye,
   Search, Heart, Laptop, Shirt, Watch, Home as HomeIcon,
-  Footprints, Gem, Tag, Clock, ChevronRight, Package, Truck, ChevronLeft
+  Footprints, Gem, Tag, Clock, ChevronRight, Package, Truck, ChevronLeft,
+  ShieldCheck, CheckCircle2, SlidersHorizontal, ArrowUpDown
 } from 'lucide-react';
-import { useSearchParams, Link, useNavigate } from 'react-router-dom';
-import { useDispatch } from 'react-redux';
 import { addToCart } from '../redux/cartSlice';
 import SEO from '../components/SEO';
-import { motion, AnimatePresence } from 'framer-motion';
+import {
+  HomeContainer, ContentWrapper, HeroSection, SlideContainer, DarkOverlay,
+  SlideContent, SlideTitle, SlideSubtitle, HeroButton, SlideArrow,
+  DotIndicatorContainer, SliderDot, CategoryStripSection, ScrollablePillRow,
+  CategoryPillButton, FlashSaleSection, FlashHeader, FlashTitle, FlashCountdown,
+  TimerBox, FlashItemsRow, FlashCard, FlashCardImageLink, FlashCardImage,
+  FlashDiscountBadge, FlashCardName, FlashPriceGroup, FlashSalePrice,
+  FlashOriginalPrice, PromoGrid, RightPromoColumn, PromoBanner, PromoImage,
+  PromoContent, PromoTag, PromoHeading, PromoButton, SectionTitle, ProductGrid,
+  CardWrapper, WishlistHeartButton, CardImageLink, CardImage, QuickViewOverlay,
+  QuickViewBadge, CardBrand, CardName, RatingRow, StarContainer, ReviewCountText,
+  CostRow, PriceText, StruckPriceText, AddToCartBtn, SkeletonCardBox,
+  SkeletonShimmer, BrandSection, MarqueeContainer, MarqueeRow, BrandLogoBox,
+  CuratedSection, TabList, TabButton, CuratedContentWrapper, SearchOverlayContainer,
+  FilterSidebar, FilterPanel, FilterHeading, CheckboxLabel, PriceRangeSlider,
+  PriceIndicator, StarFilterButton, ToggleWrapper, ToggleSwitch, GridHeader,
+  ResultHeading, SortDropdown
+} from '../styles/Home.styles';
 
-/* ─────────────────────────────────────────────────────────
-   PRODUCT IMAGE — graceful fallback when src fails
- ───────────────────────────────────────────────────────── */
+// Helper component for static stars
+const StarRating = ({ count = 5, size = 13 }) => (
+  <StarContainer>
+    {Array.from({ length: 5 }, (_, i) => (
+      <Star
+        key={i}
+        size={size}
+        style={{
+          fill: i < count ? '#FFD700' : 'transparent',
+          stroke: i < count ? '#FFD700' : 'rgba(26, 26, 46, 0.15)'
+        }}
+      />
+    ))}
+  </StarContainer>
+);
+
+// Fallback Product Card Image helper
 const ProductImage = ({ src, alt, category, className }) => {
   const [failed, setFailed] = useState(false);
-
   const categoryIcon = {
     Electronics: Laptop,
     Fashion: Shirt,
@@ -25,631 +57,893 @@ const ProductImage = ({ src, alt, category, className }) => {
     Jewelry: Gem,
     Home: HomeIcon,
   };
-
   const Icon = categoryIcon[category] || Package;
 
   if (!src || failed) {
     return (
-      <div className={`flex flex-col items-center justify-center bg-gradient-to-br from-[#FFF5F7] to-[#FFF8F0] ${className}`}>
-        <div className="w-14 h-14 rounded-2xl bg-white border border-[#F3C5D0] flex items-center justify-center mb-2 badge text-[#E91E8C]">
-          <Icon size={28} className="text-[#E91E8C]" />
-        </div>
-        <p className="text-xs text-[#7B5C6E]/60 font-semibold text-center px-3 line-clamp-2">{alt}</p>
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', width: '100%', height: '100%', backgroundColor: '#F8FAFC' }}>
+        <Icon size={24} style={{ color: '#8A8A8A' }} />
+        <span style={{ fontSize: '9px', color: '#8A8A8A', marginTop: '4px', textAlign: 'center', padding: '0 8px' }}>No Image</span>
       </div>
     );
   }
-
-  return (
-    <img
-      src={src}
-      alt={alt}
-      className={className}
-      onError={() => setFailed(true)}
-    />
-  );
+  return <CardImage src={src} alt={alt} className={className} loading="lazy" onError={() => setFailed(true)} />;
 };
 
-/* ─────────────────────────────────────────────────────────
-   STARS — static 5-star rating row
- ───────────────────────────────────────────────────────── */
-const StarRating = ({ count = 5, size = 11 }) => (
-  <div className="flex items-center gap-0.5">
-    {Array.from({ length: 5 }, (_, i) => (
-      <Star
-        key={i}
-        size={size}
-        className={i < count ? 'fill-amber-400 text-amber-400' : 'text-[#7B5C6E]/20'}
-      />
-    ))}
-  </div>
-);
-
-/* ─────────────────────────────────────────────────────────
-   SKELETON CARD
- ───────────────────────────────────────────────────────── */
-const SkeletonCard = () => (
-  <div className="bg-white border border-[#F3C5D0] rounded-[14px] overflow-hidden p-4 shadow-[0_4px_16px_rgba(233,30,99,0.08)]">
-    <div className="skeleton" style={{ height: '210px', borderRadius: '8px' }} />
-    <div className="p-4 space-y-3">
-      <div className="skeleton h-3 rounded-lg w-3/4" />
-      <div className="skeleton h-3 rounded-lg w-1/2" />
-      <div className="flex items-center gap-2">
-        <div className="skeleton h-3 rounded-lg w-16" />
-        <div className="skeleton h-3 rounded-lg w-12" />
-      </div>
-      <div className="skeleton h-10 rounded-lg mt-3" />
-    </div>
-  </div>
-);
-
-/* ─────────────────────────────────────────────────────────
-   PRODUCT CARD
- ───────────────────────────────────────────────────────── */
-const ProductCard = ({ product, onAddToCart, index }) => {
-  const [wishlisted, setWishlisted] = useState(false);
-
-  const rating = product.reviews && product.reviews.length > 0
-    ? product.reviews.reduce((acc, r) => acc + r.rating, 0) / product.reviews.length
-    : 0;
-  const numReviews = product.reviews ? product.reviews.length : 0;
-
-  const uniqueColors = product.colors && product.colors.length > 0 
-    ? product.colors 
-    : product.variants?.map(v => v.color).filter(Boolean) 
-      ? [...new Set(product.variants.map(v => v.color).filter(Boolean))] 
-      : [];
-
-  return (
-    <motion.div
-      variants={{ hidden: { opacity: 0, y: 24 }, show: { opacity: 1, y: 0, transition: { duration: 0.45, ease: 'easeOut' } } }}
-      className="bg-white border border-[#F3C5D0] rounded-[14px] p-4 shadow-[0_4px_16px_rgba(233, 30, 99, 0.08)] flex flex-col group relative hover:scale-[1.02] transition-transform"
-    >
-      {/* Badges */}
-      {product.featured && (
-        <span className="badge absolute top-3 left-3 z-10 bg-[#E91E8C] text-white text-[10px] font-bold px-2 py-0.5 rounded-[12px]">
-          <Zap size={9} className="inline mr-0.5" /> Featured
-        </span>
-      )}
-
-      {/* Wishlist */}
-      <button
-        onClick={() => setWishlisted(w => !w)}
-        className="absolute top-3 right-3 z-10 w-8 h-8 rounded-full flex items-center justify-center transition-all duration-300 bg-white/95 border border-[#F3C5D0] hover:bg-[#FFF5F7] shadow-sm cursor-pointer"
-        aria-label={wishlisted ? 'Remove from wishlist' : 'Add to wishlist'}
-      >
-        <Heart size={15} className={wishlisted ? 'fill-[#E91E8C] text-[#E91E8C]' : 'text-[#7B5C6E]/60'} />
-      </button>
-
-      {/* Image */}
-      <Link to={`/product/${product._id}`} className="relative block zoom-wrapper bg-[#FFF5F7]/30 border border-[#F3C5D0]/30 rounded-lg flex items-center justify-center p-3 h-[210px] overflow-hidden">
-        <ProductImage
-          src={product.image || (product.images && product.images[0])}
-          alt={product.name}
-          category={product.category?.name}
-          className="w-full h-full object-contain zoom-image"
-        />
-        {/* Quick-view overlay */}
-        <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300 bg-[#E91E8C]/10 backdrop-blur-[1px]">
-          <div className="flex items-center gap-2 px-4 py-2 rounded-full text-xs font-bold text-white bg-[#E91E8C] shadow-lg border border-[#F3C5D0]">
-            <Eye size={14} /> Quick View
-          </div>
-        </div>
-      </Link>
-
-      {/* Info */}
-      <div className="pt-3 flex flex-col flex-grow">
-        {/* Name (Title) - bold colored title, minimum 16px */}
-        <Link to={`/product/${product._id}`}>
-          <h3 className="text-[16px] font-bold line-clamp-2 leading-snug mb-1 transition-colors duration-200 text-[#E91E8C] hover:text-[#C2185B]">
-            {product.name}
-          </h3>
-        </Link>
-
-        {/* Category (Subtitle) - below title, readable, minimum 14px */}
-        {product.category?.name && (
-          <span className="text-[14px] font-medium text-[#7B5C6E] mb-1.5 block">
-            {product.category.name}
-          </span>
-        )}
-
-        {/* Colors swatches */}
-        {uniqueColors.length > 0 && (
-          <div className="flex items-center gap-1.5 mb-2 mt-1">
-            {uniqueColors.map((color, idx) => (
-              <span 
-                key={idx} 
-                className="w-3.5 h-3.5 rounded-full border border-[#F3C5D0] shadow-sm block relative group"
-                style={{ backgroundColor: color.toLowerCase() }}
-                title={color}
-              >
-                <span className="opacity-0 group-hover:opacity-100 transition-opacity bg-[#2D2D2D] text-white text-[8px] font-bold px-1.5 py-0.5 rounded absolute bottom-[125%] left-1/2 -translate-x-1/2 whitespace-nowrap z-20 pointer-events-none">
-                  {color}
-                </span>
-              </span>
-            ))}
-          </div>
-        )}
-
-        {/* Rating */}
-        <div className="flex items-center gap-2 mb-3">
-          {numReviews > 0 ? (
-            <>
-              <StarRating count={Math.round(rating)} />
-              <span className="text-[10px] text-[#7B5C6E]/60">({numReviews})</span>
-            </>
-          ) : (
-            <span className="text-[10px] text-[#7B5C6E]/60">No reviews yet</span>
-          )}
-        </div>
-
-        {/* Price & Stock */}
-        <div className="mt-auto flex items-center justify-between pt-2.5 border-t border-[#F3C5D0]/30">
-          <div>
-            {product.isSale && product.salePrice ? (
-              <div className="flex flex-col">
-                <span className="text-xs text-[#7B5C6E] line-through">Rs. {product.originalPrice?.toLocaleString()}</span>
-                <p className="font-extrabold text-[18px] text-[#E91E8C] leading-none">Rs. {product.salePrice?.toLocaleString()}</p>
-              </div>
-            ) : (
-              <p className="font-extrabold text-[18px] text-[#E91E8C]">Rs. {product.price?.toLocaleString()}</p>
-            )}
-          </div>
-          {product.countInStock > 0 ? (
-            <span className="badge px-2 py-0.5 text-[10px] font-semibold text-[#065F46] bg-[#D1FAE5] rounded-[20px]">{product.countInStock} left</span>
-          ) : (
-            <span className="badge px-2 py-0.5 text-[10px] font-semibold text-[#991B1B] bg-[#FEE2E2] rounded-[20px]">Sold Out</span>
-          )}
-        </div>
-
-        {/* Add to Cart */}
-        <motion.button
-          whileTap={{ scale: 0.96 }}
-          onClick={() => onAddToCart(product)}
-          disabled={product.countInStock <= 0}
-          className="btn-primary w-full mt-3 text-sm py-2.5 flex items-center justify-center gap-2 cursor-pointer"
-          style={{ borderRadius: '10px', opacity: product.countInStock > 0 ? 1 : 0.5, cursor: product.countInStock > 0 ? 'pointer' : 'not-allowed' }}
-        >
-          <ShoppingBag size={15} /> {product.countInStock > 0 ? 'Add to Cart' : 'Out of Stock'}
-        </motion.button>
-      </div>
-    </motion.div>
-  );
-};
-
-/* ─────────────────────────────────────────────────────────
-   COUNTDOWN TIMER
- ───────────────────────────────────────────────────────── */
-const useCountdown = (hours = 23, mins = 59, secs = 59) => {
-  const [time, setTime] = useState({ h: hours, m: mins, s: secs });
-  useEffect(() => {
-    const id = setInterval(() => {
-      setTime(prev => {
-        let { h, m, s } = prev;
-        s--;
-        if (s < 0) { s = 59; m--; }
-        if (m < 0) { m = 59; h--; }
-        if (h < 0) return { h: 23, m: 59, s: 59 };
-        return { h, m, s };
-      });
-    }, 1000);
-    return () => clearInterval(id);
-  }, []);
-  return time;
-};
-
-const TimeBlock = ({ value, label }) => (
-  <div className="flex flex-col items-center">
-    <div className="text-2xl font-black font-mono text-[#E91E8C]">
-      {String(value).padStart(2, '0')}
-    </div>
-    <div className="text-[9px] uppercase tracking-widest text-[#7B5C6E]">{label}</div>
-  </div>
-);
-
-const STARS = Array.from({ length: 80 }, (_, i) => ({
-  id: i,
-  top: `${Math.random() * 100}%`,
-  left: `${Math.random() * 100}%`,
-  dur: `${3 + Math.random() * 5}s`,
-  delay: `${Math.random() * 5}s`,
-  size: Math.random() > 0.9 ? 3 : 2,
-}));
+// ==========================================
+// REACT HOME PAGE COMPONENT
+// ==========================================
 
 const Home = () => {
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
-  const [banners, setBanners] = useState([]);
-  const [currentSlide, setCurrentSlide] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
-  const [searchParams] = useSearchParams();
+
+  // States for Hero Slider
+  const [currentSlide, setCurrentSlide] = useState(0);
+  const [sliderHovered, setSliderHovered] = useState(false);
+  const sliderIntervalRef = useRef(null);
+
+  // States for Curated Collections Tab
+  const [activeTab, setActiveTab] = useState('picks'); // picks, new, best
+
+  // States for Search & Filters (Phase 4 / search parameter)
+  const [searchParams, setSearchParams] = useSearchParams();
   const dispatch = useDispatch();
   const navigate = useNavigate();
-  const countdown = useCountdown(5, 59, 59);
 
+  // Extract params
   const keyword = searchParams.get('search') || '';
-  const filterColor = searchParams.get('color') || '';
   const filterCategory = searchParams.get('category') || '';
-  const maxPrice = searchParams.get('maxPrice') || '';
+  const filterRating = searchParams.get('rating') || '';
+  const filterInStock = searchParams.get('inStock') === 'true';
+  const filterMaxPrice = searchParams.get('maxPrice') || '';
+  const sortBy = searchParams.get('sortBy') || 'relevance';
 
+  const isSearching = !!(keyword || filterCategory || filterRating || filterInStock || filterMaxPrice);
+
+  // Countdown timer for Flash Sale
+  const [countdown, setCountdown] = useState({ h: 23, m: 59, s: 59 });
+
+  // Wishlisted state tracking
+  const [wishlist, setWishlist] = useState(() => {
+    try {
+      const stored = localStorage.getItem('vocomart_wishlist');
+      return stored ? JSON.parse(stored) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const toggleWishlist = (productId) => {
+    setWishlist((prev) => {
+      const updated = prev.includes(productId)
+        ? prev.filter((id) => id !== productId)
+        : [...prev, productId];
+      localStorage.setItem('vocomart_wishlist', JSON.stringify(updated));
+      return updated;
+    });
+  };
+
+  // Mock fallbacks for products if database is offline
+  const mockProducts = [
+    {
+      _id: 'mock1',
+      name: "Alpha SoundWave 2.0 Speaker",
+      brand: "SoundWave",
+      category: { name: "Electronics" },
+      price: 4999,
+      originalPrice: 8499,
+      isSale: true,
+      countInStock: 5,
+      image: "https://images.unsplash.com/photo-1545454675-3531b543be5d?w=400",
+      reviews: [{ rating: 5 }, { rating: 5 }, { rating: 4 }]
+    },
+    {
+      _id: 'mock2',
+      name: "Premium Leather Messenger Bag",
+      brand: "Hide & Craft",
+      category: { name: "Accessories" },
+      price: 3499,
+      originalPrice: 5999,
+      countInStock: 3,
+      image: "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=400",
+      reviews: [{ rating: 5 }]
+    },
+    {
+      _id: 'mock3',
+      name: "Classic Khaki Cotton Hoodie",
+      brand: "Outfitters",
+      category: { name: "Fashion" },
+      price: 2499,
+      originalPrice: 3999,
+      isSale: true,
+      countInStock: 8,
+      image: "https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=400",
+      reviews: [{ rating: 4 }, { rating: 5 }]
+    },
+    {
+      _id: 'mock4',
+      name: "Sport Chronograph Waterproof Watch",
+      brand: "Citizen",
+      category: { name: "Accessories" },
+      price: 6999,
+      originalPrice: 9999,
+      countInStock: 0,
+      image: "https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=400",
+      reviews: []
+    },
+    {
+      _id: 'mock5',
+      name: "Smart LED Bulb Home Automation Pack",
+      brand: "Xiaomi",
+      category: { name: "Home & Living" },
+      price: 1999,
+      originalPrice: 2999,
+      countInStock: 12,
+      image: "https://images.unsplash.com/photo-1550985616-10810253b84d?w=400",
+      reviews: [{ rating: 5 }, { rating: 5 }]
+    },
+    {
+      _id: 'mock6',
+      name: "Hydration Flask Sports Bottle",
+      brand: "Puma",
+      category: { name: "Sports" },
+      price: 1499,
+      originalPrice: 2299,
+      countInStock: 25,
+      image: "https://images.unsplash.com/photo-1523362628745-0c100150b504?w=400",
+      reviews: [{ rating: 4 }]
+    }
+  ];
+
+  // Banners state from database
+  const [banners, setBanners] = useState([]);
+
+  // Fetch API details
   useEffect(() => {
     const fetchHomeData = async () => {
       try {
-        const [prodRes, catRes, banRes] = await Promise.all([
+        const [prodRes, catRes, bannerRes] = await Promise.all([
           axios.get(`${import.meta.env.VITE_BACKEND_URL}/api/products`),
           axios.get(`${import.meta.env.VITE_BACKEND_URL}/api/categories`),
-          axios.get(`${import.meta.env.VITE_BACKEND_URL}/api/marketing/banners`)
+          axios.get(`${import.meta.env.VITE_BACKEND_URL}/api/marketing/banners`).catch(() => ({ data: [] }))
         ]);
-        setProducts(prodRes.data);
+        setProducts(prodRes.data.products || prodRes.data);
         setCategories(catRes.data);
-        setBanners(banRes.data);
-      } catch (err) { 
-        setError(true); 
-      } finally { 
-        setLoading(false); 
+        setBanners(bannerRes.data || []);
+      } catch (err) {
+        console.error("API error, mapping mock data", err);
+        // DB falls back
+        setProducts(mockProducts);
+        setCategories([
+          { _id: 'c1', name: 'Fashion' },
+          { _id: 'c2', name: 'Electronics' },
+          { _id: 'c3', name: 'Home & Living' },
+          { _id: 'c4', name: 'Beauty' },
+          { _id: 'c5', name: 'Sports' },
+          { _id: 'c6', name: 'Accessories' }
+        ]);
+      } finally {
+        setLoading(false);
       }
     };
     fetchHomeData();
   }, []);
 
-  // Autoplay Slider interval
-  useEffect(() => {
-    if (banners.length === 0) return;
-    const interval = setInterval(() => {
-      setCurrentSlide(prev => (prev + 1) % banners.length);
-    }, 5000);
-    return () => clearInterval(interval);
+  // Slider dot slide items list
+  const defaultSlides = [
+    {
+      img: 'https://images.unsplash.com/photo-1483985988355-763728e1935b?w=1400',
+      title: 'Audio Carnival Sale',
+      subtitle: 'Premium acoustic headphones and speakers up to 50% Off.',
+      link: '/?search=Headphones'
+    },
+    {
+      img: 'https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=1400',
+      title: 'Style Elevation Activewear',
+      subtitle: 'Refresh your active lifestyle with fresh cotton arrivals.',
+      link: '/?search=Fashion'
+    },
+    {
+      img: 'https://images.unsplash.com/photo-1550985616-10810253b84d?w=1400',
+      title: 'Smart Home Sale',
+      subtitle: 'Automate your lighting, rooms, and devices at discount rates.',
+      link: '/?search=Home'
+    },
+    {
+      img: 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=1400',
+      title: 'Flash Deals Live',
+      subtitle: 'Extreme clearance drops under countdown limit.',
+      link: '/?search=Watches'
+    },
+    {
+      img: 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=1400',
+      title: 'Brand Week Carnival',
+      subtitle: 'Top partner designs up to 40% Off.',
+      link: '/?search=Sneakers'
+    }
+  ];
+
+  const slides = useMemo(() => {
+    if (banners && banners.length > 0) {
+      return banners.map(b => ({
+        img: b.imageUrl,
+        title: b.title || 'Special Promotion',
+        subtitle: b.subtitle || '',
+        link: b.ctaLink || '/'
+      }));
+    }
+    return defaultSlides;
   }, [banners]);
 
-  const filteredProducts = products.filter(p => {
-    if (keyword && !p.name?.toLowerCase().includes(keyword.toLowerCase()) &&
-      !(p.category?.name?.toLowerCase().includes(keyword.toLowerCase()))) return false;
-    if (filterCategory && !p.category?.name?.toLowerCase().includes(filterCategory.toLowerCase())) return false;
-    
-    // Check colors in variants as well as colors array
-    const colorList = p.colors && p.colors.length > 0 
-      ? p.colors 
-      : p.variants?.map(v => v.color).filter(Boolean) || [];
-      
-    if (filterColor && colorList.length && !colorList.some(c => c.toLowerCase() === filterColor.toLowerCase())) return false;
-    if (maxPrice && p.price > Number(maxPrice)) return false;
-    return true;
-  });
 
-  const containerVariants = { hidden: { opacity: 0 }, show: { opacity: 1, transition: { staggerChildren: 0.07 } } };
-
-  // Voice search handler for Hero section
-  const startVoiceSearch = () => {
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SpeechRecognition) {
-      alert("Your browser does not support voice search. Please use Chrome or Edge.");
+  // Auto Advance Hero Slides
+  useEffect(() => {
+    if (sliderHovered) {
+      if (sliderIntervalRef.current) clearInterval(sliderIntervalRef.current);
       return;
     }
+    sliderIntervalRef.current = setInterval(() => {
+      setCurrentSlide((prev) => (prev + 1) % slides.length);
+    }, 4000);
 
-    const recognition = new SpeechRecognition();
-    recognition.lang = 'en-US';
-    recognition.interimResults = false;
-    recognition.maxAlternatives = 1;
-
-    recognition.onresult = async (event) => {
-      const transcript = event.results[0][0].transcript;
-
-      try {
-        const userInfo = JSON.parse(localStorage.getItem('userInfo'));
-        const config = userInfo ? { headers: { Authorization: `Bearer ${userInfo.token}` } } : {};
-        const { data } = await axios.post(
-          `${import.meta.env.VITE_BACKEND_URL}/api/ai/command`,
-          { command: transcript },
-          config
-        );
-
-        window.speechSynthesis.cancel();
-        const utterance = new SpeechSynthesisUtterance(data.reply);
-        utterance.rate = 1.05;
-        window.speechSynthesis.speak(utterance);
-
-        if (data.action === "NAVIGATE") {
-          navigate(data.path);
-        } else if (data.action === "SEARCH") {
-          const params = new URLSearchParams();
-          if (data.query) params.append('search', data.query);
-          if (data.filters?.color) params.append('color', data.filters.color);
-          if (data.filters?.category) params.append('category', data.filters.category);
-          if (data.filters?.maxPrice) params.append('maxPrice', data.filters.maxPrice);
-          navigate(`/?${params.toString()}`);
-        }
-      } catch (error) {
-        console.error("AI processing error:", error);
-        window.speechSynthesis.speak(new SpeechSynthesisUtterance("Sorry, I couldn't process that command."));
-      }
+    return () => {
+      if (sliderIntervalRef.current) clearInterval(sliderIntervalRef.current);
     };
+  }, [sliderHovered]);
 
-    recognition.start();
+  // Flash Countdown Timer
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setCountdown((prev) => {
+        let { h, m, s } = prev;
+        s--;
+        if (s < 0) { s = 59; m--; }
+        if (m < 0) { m = 59; h--; }
+        if (h < 0) { return { h: 23, m: 59, s: 59 }; }
+        return { h, m, s };
+      });
+    }, 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  // Filter products according to search selection criteria
+  const filteredProducts = useMemo(() => {
+    const list = products.length > 0 ? products : mockProducts;
+    return list.filter((p) => {
+      // Keyword (split by space to support multi-word queries in any order)
+      if (keyword) {
+        const words = keyword.toLowerCase().split(/\s+/).filter((w) => w.length > 0);
+        const matchesAllWords = words.every((word) => {
+          const matchesName = p.name?.toLowerCase().includes(word);
+          const matchesBrand = p.brand?.toLowerCase().includes(word);
+          const matchesCat = p.category?.name?.toLowerCase().includes(word);
+          const matchesSubcat = p.subcategory?.toLowerCase().includes(word);
+          return matchesName || matchesBrand || matchesCat || matchesSubcat;
+        });
+        if (!matchesAllWords) return false;
+      }
+      // Category (supports both name and ID matching)
+      if (filterCategory && filterCategory !== 'All') {
+        const matchesCat = 
+          p.category?.name?.toLowerCase() === filterCategory.toLowerCase() ||
+          p.category?._id?.toString() === filterCategory ||
+          p.category === filterCategory;
+        if (!matchesCat) return false;
+      }
+      // Rating
+      if (filterRating) {
+        const targetRating = Number(filterRating);
+        const avg = p.reviews && p.reviews.length > 0
+          ? p.reviews.reduce((acc, r) => acc + r.rating, 0) / p.reviews.length
+          : 0;
+        if (avg < targetRating) return false;
+      }
+      // In Stock
+      if (filterInStock) {
+        if (p.countInStock <= 0) return false;
+      }
+      // Max Price
+      if (filterMaxPrice) {
+        const limit = Number(filterMaxPrice);
+        if (p.price > limit) return false;
+      }
+      return true;
+    }).sort((a, b) => {
+      if (sortBy === 'price-asc') return a.price - b.price;
+      if (sortBy === 'price-desc') return b.price - a.price;
+      if (sortBy === 'rating') {
+        const aAvg = a.reviews && a.reviews.length > 0 ? a.reviews.reduce((acc, r) => acc + r.rating, 0) / a.reviews.length : 0;
+        const bAvg = b.reviews && b.reviews.length > 0 ? b.reviews.reduce((acc, r) => acc + r.rating, 0) / b.reviews.length : 0;
+        return bAvg - aAvg;
+      }
+      if (sortBy === 'newest') {
+        return new Date(b.createdAt || Date.now()) - new Date(a.createdAt || Date.now());
+      }
+      return 0; // relevance
+    });
+  }, [products, keyword, filterCategory, filterRating, filterInStock, filterMaxPrice, sortBy]);
+
+  // Flash Sale products
+  const flashSaleProducts = useMemo(() => {
+    const source = products.length > 0 ? products : mockProducts;
+    // Filter for products that are on sale (has comparePrice > price or isSale)
+    const saleItems = source.filter(p => p.isSale || (p.comparePrice && p.comparePrice > p.price) || (p.tags && p.tags.includes('flash-sale')));
+    
+    // If no sale items exist, fallback to first 6 items with a simulated discount to prevent empty state
+    const displayList = saleItems.length > 0 ? saleItems : source.slice(0, 6);
+    
+    return displayList.map((item) => {
+      const original = item.comparePrice || item.originalPrice || Math.round(item.price * 1.4);
+      const discountPercent = original > item.price ? Math.round(((original - item.price) / original) * 100) : 30;
+      return {
+        ...item,
+        isSale: true,
+        originalPrice: original,
+        discountPercent
+      };
+    });
+  }, [products]);
+
+  // Collections Tab Products Mapping
+  const tabProducts = useMemo(() => {
+    const list = products.length > 0 ? products : mockProducts;
+    if (activeTab === 'picks') return list.slice(0, 4);
+    if (activeTab === 'new') return list.slice(Math.min(4, list.length - 1), Math.min(8, list.length));
+    return list.slice(Math.min(2, list.length - 1), Math.min(6, list.length));
+  }, [products, activeTab]);
+
+  // Filters setup dispatch changes
+  const updateFilterParam = (key, value) => {
+    const newParams = new URLSearchParams(searchParams);
+    if (value === '' || value === false || value === null || value === undefined) {
+      newParams.delete(key);
+    } else {
+      newParams.set(key, String(value));
+    }
+    setSearchParams(newParams);
   };
 
-  /* ── Loading ─── */
-  if (loading) return (
-    <div className="w-full px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto py-8">
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
-        {Array.from({ length: 8 }, (_, i) => <SkeletonCard key={i} />)}
-      </div>
-    </div>
-  );
+  const handleClearAllFilters = () => {
+    setSearchParams(new URLSearchParams());
+  };
 
-  /* ── Error ─── */
-  if (error) return (
-    <div className="flex flex-col items-center justify-center flex-grow px-4">
-      <div className="bg-white border border-[#F3C5D0] p-12 text-center max-w-md rounded-2xl shadow-xl">
-        <div className="w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-6 bg-red-100 border border-red-200">
-          <Zap size={32} className="text-[#E91E8C]" />
-        </div>
-        <h2 className="text-2xl font-bold mb-3 text-[#2D2D2D]">Connection Lost</h2>
-        <p className="text-[#7B5C6E] text-sm">Could not connect to the server. Please check your connection and try again.</p>
-      </div>
-    </div>
-  );
-
-  const isSearching = keyword || filterColor || filterCategory || maxPrice;
+  const handleAddToCart = (product, e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (product.countInStock <= 0) return;
+    dispatch(addToCart({
+      ...product,
+      selectedColor: product.colors?.[0] || '',
+      selectedSize: product.sizes?.[0] || '',
+      quantity: 1
+    }));
+  };
 
   return (
-    <div className="w-full">
-      <SEO title="Home — VocoMart" description="Pakistan's first voice e-commerce." keywords="voice shopping, ecommerce" />
+    <HomeContainer>
+      <SEO title="VocoMart — Vibrant National Marketplace" description="Shop voice-enabled deals inside Pakistan's premium conversational marketplace." />
 
-      {/* ══════════════════════════════════════
-          HERO BANNER / HERO SLIDER (Autoplaying)
-      ══════════════════════════════════════ */}
-      {!isSearching && (
-        <section className="relative overflow-hidden mb-12" style={{ minHeight: '520px' }}>
-          {banners.length > 0 ? (
-            /* Dynamic Slider */
-            <div className="relative w-full h-[520px] overflow-hidden bg-slate-50 border-b border-[#F3C5D0]">
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={currentSlide}
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: 0.8 }}
-                  className="absolute inset-0 w-full h-full flex flex-col md:flex-row items-center"
+      <ContentWrapper>
+        {/* CONDITIONAL SEARCH OVERLAY MODE */}
+        {isSearching ? (
+          <SearchOverlayContainer>
+            {/* Sidebar filter controls */}
+            <FilterSidebar>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span style={{ fontSize: '13px', fontWeight: '800', textTransform: 'uppercase', color: '#8A8A8A' }}>Filters</span>
+                <button
+                  onClick={handleClearAllFilters}
+                  style={{ background: 'none', border: 'none', color: '#F85606', fontSize: '11px', fontWeight: '750', textTransform: 'uppercase', cursor: 'pointer' }}
                 >
-                  {/* Image Background or Half-screen banner image */}
-                  <div className="absolute inset-0 w-full h-full">
-                    <img 
-                      src={banners[currentSlide].imageUrl} 
-                      alt={banners[currentSlide].title} 
-                      className="w-full h-full object-cover opacity-80"
-                      onError={(e) => { e.target.src = 'https://images.unsplash.com/photo-1483985988355-763728e1935b?w=1600'; }}
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-r from-white via-white/80 to-transparent" />
-                  </div>
+                  Clear All
+                </button>
+              </div>
 
-                  {/* Content Overlay */}
-                  <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
-                    <div className="max-w-xl text-left space-y-4">
-                      <span className="badge bg-[#E91E8C] text-white text-[10px] font-bold px-3 py-1 rounded-[20px] tracking-widest uppercase">
-                        Featured Promotion
-                      </span>
-                      <h1 className="text-4xl md:text-5xl lg:text-6xl font-black text-[#2D2D2D] leading-tight">
-                        {banners[currentSlide].title}
-                      </h1>
-                      <p className="text-md md:text-lg text-[#7B5C6E] font-semibold leading-relaxed">
-                        {banners[currentSlide].subtitle}
-                      </p>
-                      <div className="pt-4 flex gap-3">
-                        <Link 
-                          to={banners[currentSlide].ctaLink || '/?search='} 
-                          className="btn-primary px-8 py-3.5 text-sm flex items-center gap-2 shadow-lg"
+              {/* Category checkbox filters */}
+              <FilterPanel>
+                <FilterHeading>Category</FilterHeading>
+                {categories.map((cat) => (
+                  <CheckboxLabel key={cat._id}>
+                    <input
+                      type="checkbox"
+                      checked={filterCategory.toLowerCase() === cat.name.toLowerCase()}
+                      onChange={(e) => {
+                        updateFilterParam('category', e.target.checked ? cat.name : '');
+                      }}
+                    />
+                    <span>{cat.name}</span>
+                  </CheckboxLabel>
+                ))}
+              </FilterPanel>
+
+              {/* Price dual range */}
+              <FilterPanel>
+                <FilterHeading>Max Price (PKR)</FilterHeading>
+                <PriceIndicator>
+                  <span>0</span>
+                  <span>Rs. {Number(filterMaxPrice || 50000).toLocaleString()}</span>
+                </PriceIndicator>
+                <PriceRangeSlider
+                  type="range"
+                  min="500"
+                  max="50000"
+                  step="500"
+                  value={filterMaxPrice || 50000}
+                  onChange={(e) => updateFilterParam('maxPrice', e.target.value)}
+                />
+              </FilterPanel>
+
+              {/* Rating Star filters */}
+              <FilterPanel>
+                <FilterHeading>Customer Rating</FilterHeading>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  {[5, 4, 3, 2].map((stars) => (
+                    <StarFilterButton
+                      key={stars}
+                      active={filterRating === String(stars)}
+                      onClick={() => updateFilterParam('rating', filterRating === String(stars) ? '' : stars)}
+                    >
+                      <StarRating count={stars} />
+                      <span>& Up</span>
+                    </StarFilterButton>
+                  ))}
+                </div>
+              </FilterPanel>
+
+              {/* Stock status toggle */}
+              <FilterPanel>
+                <FilterHeading>Availability</FilterHeading>
+                <ToggleWrapper>
+                  <span>In Stock Only</span>
+                  <ToggleSwitch
+                    on={filterInStock}
+                    onClick={() => updateFilterParam('inStock', !filterInStock)}
+                  />
+                </ToggleWrapper>
+              </FilterPanel>
+            </FilterSidebar>
+
+            {/* Right: Products grid */}
+            <div>
+              <GridHeader>
+                <ResultHeading>
+                  {filteredProducts.length} Results {keyword && <>for <span>"{keyword}"</span></>} {filterCategory && <>in <span>"{filterCategory}"</span></>}
+                </ResultHeading>
+                
+                <SortDropdown>
+                  <span>Sort By:</span>
+                  <select value={sortBy} onChange={(e) => updateFilterParam('sortBy', e.target.value)}>
+                    <option value="relevance">Relevance</option>
+                    <option value="price-asc">Price: Low to High</option>
+                    <option value="price-desc">Price: High to Low</option>
+                    <option value="rating">Top Rated</option>
+                    <option value="newest">Newest Arrivals</option>
+                  </select>
+                </SortDropdown>
+              </GridHeader>
+
+              {loading ? (
+                <ProductGrid>
+                  {Array.from({ length: 8 }).map((_, i) => (
+                    <SkeletonCardBox key={i}>
+                      <SkeletonShimmer style={{ height: '180px' }} />
+                      <SkeletonShimmer style={{ height: '14px', width: '40%' }} />
+                      <SkeletonShimmer style={{ height: '18px', width: '85%' }} />
+                      <SkeletonShimmer style={{ height: '14px', width: '50%' }} />
+                      <SkeletonShimmer style={{ height: '36px', marginTop: '12px' }} />
+                    </SkeletonCardBox>
+                  ))}
+                </ProductGrid>
+              ) : filteredProducts.length === 0 ? (
+                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF', border: '1px solid rgba(26,26,46,0.08)', borderRadius: '12px', padding: '60px 20px', textAlign: 'center' }}>
+                  <Package size={48} style={{ color: '#8A8A8A', marginBottom: '16px' }} />
+                  <h3 style={{ fontSize: '18px', fontWeight: '800', margin: '0 0 8px' }}>No products found</h3>
+                  <p style={{ color: '#8A8A8A', fontSize: '14px', margin: '0 0 20px' }}>We couldn't find matches. Try adjusting your query or filter parameters.</p>
+                  <button onClick={handleClearAllFilters} style={{ backgroundColor: '#F85606', color: '#FFFFFF', fontWeight: '750', padding: '10px 20px', border: 'none', borderRadius: '4px', cursor: 'pointer' }}>
+                    Reset Filters
+                  </button>
+                </div>
+              ) : (
+                <ProductGrid>
+                  {filteredProducts.map((p) => {
+                    const avgRating = p.reviews && p.reviews.length > 0
+                      ? p.reviews.reduce((acc, r) => acc + r.rating, 0) / p.reviews.length
+                      : 0;
+                    return (
+                      <CardWrapper
+                        key={p._id}
+                        as={motion.div}
+                        whileHover={{ y: -4, boxShadow: '0 8px 25px rgba(26, 26, 46, 0.08)' }}
+                        transition={{ duration: 0.25 }}
+                      >
+                        <WishlistHeartButton
+                          as={motion.button}
+                          whileTap={{ scale: 0.85 }}
+                          filled={wishlist.includes(p._id)}
+                          onClick={() => toggleWishlist(p._id)}
                         >
-                          {banners[currentSlide].ctaText || 'Shop Now'} <ArrowRight size={16} />
-                        </Link>
-                        <button
-                          onClick={startVoiceSearch}
-                          className="btn-secondary px-6 py-3.5 text-sm flex items-center gap-2 border border-[#F3C5D0]"
-                        >
-                          <Mic size={16} className="text-[#E91E8C]" /> Try Voice Search
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                </motion.div>
+                          <Heart size={16} style={{ fill: wishlist.includes(p._id) ? '#FF3B3B' : 'transparent' }} />
+                        </WishlistHeartButton>
+
+                        <CardImageLink to={`/product/${p._id}`}>
+                          <ProductImage src={p.image || p.images?.[0]} alt={p.name} category={p.category?.name} />
+                          <QuickViewOverlay className="quickview">
+                            <QuickViewBadge>
+                              <Eye size={12} />
+                              <span>Quick View</span>
+                            </QuickViewBadge>
+                          </QuickViewOverlay>
+                        </CardImageLink>
+
+                        <CardBrand>{p.brand || 'Exclusive'}</CardBrand>
+                        <CardName to={`/product/${p._id}`}>{p.name}</CardName>
+                        
+                        <RatingRow>
+                          <StarRating count={Math.round(avgRating)} />
+                          <ReviewCountText>({p.reviews ? p.reviews.length : 0})</ReviewCountText>
+                        </RatingRow>
+
+                        <CostRow>
+                          <PriceText>Rs. {p.price?.toLocaleString()}</PriceText>
+                          {p.originalPrice && p.originalPrice > p.price && (
+                            <StruckPriceText>Rs. {p.originalPrice?.toLocaleString()}</StruckPriceText>
+                          )}
+                        </CostRow>
+
+                        <AddToCartBtn onClick={(e) => handleAddToCart(p, e)} disabled={p.countInStock <= 0}>
+                          <ShoppingBag size={14} />
+                          <span>{p.countInStock > 0 ? 'Add to Cart' : 'Out of Stock'}</span>
+                        </AddToCartBtn>
+                      </CardWrapper>
+                    );
+                  })}
+                </ProductGrid>
+              )}
+            </div>
+          </SearchOverlayContainer>
+        ) : (
+          /* STANDARD HOMEPAGE LANDING CONTENT */
+          <>
+            {/* 1. HERO SLIDER */}
+            <HeroSection
+              onMouseEnter={() => setSliderHovered(true)}
+              onMouseLeave={() => setSliderHovered(false)}
+            >
+              <AnimatePresence initial={false} custom={currentSlide}>
+                <SlideContainer
+                  key={currentSlide}
+                  as={motion.div}
+                  style={{ backgroundImage: `url(${slides[currentSlide].img})` }}
+                  initial={{ opacity: 0, x: 250 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: -250 }}
+                  transition={{ duration: 0.5, ease: 'easeInOut' }}
+                >
+                  <DarkOverlay />
+                  <SlideContent>
+                    <SlideTitle>{slides[currentSlide].title}</SlideTitle>
+                    <SlideSubtitle>{slides[currentSlide].subtitle}</SlideSubtitle>
+                    <HeroButton to={slides[currentSlide].link}>
+                      <span>Shop Now</span>
+                      <ArrowRight size={14} />
+                    </HeroButton>
+                  </SlideContent>
+                </SlideContainer>
               </AnimatePresence>
 
-              {/* Slider Dots */}
-              <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-20 flex gap-2">
-                {banners.map((_, idx) => (
-                  <button
-                    key={idx}
-                    onClick={() => setCurrentSlide(idx)}
-                    className={`w-3 h-3 rounded-full cursor-pointer transition-all ${currentSlide === idx ? 'bg-[#E91E8C] w-6' : 'bg-[#7B5C6E]/30'}`}
+              {/* Slider Arrows */}
+              <SlideArrow
+                className="left"
+                onClick={() => setCurrentSlide((prev) => (prev - 1 + slides.length) % slides.length)}
+              >
+                <ChevronLeft size={20} />
+              </SlideArrow>
+              <SlideArrow
+                className="right"
+                onClick={() => setCurrentSlide((prev) => (prev + 1) % slides.length)}
+              >
+                <ChevronRight size={20} />
+              </SlideArrow>
+
+              {/* Dot Indicators */}
+              <DotIndicatorContainer>
+                {slides.map((_, i) => (
+                  <SliderDot
+                    key={i}
+                    active={currentSlide === i}
+                    onClick={() => setCurrentSlide(i)}
                   />
                 ))}
-              </div>
-            </div>
-          ) : (
-            /* Fallback Hero Banner */
-            <div className="relative w-full h-[520px] bg-gradient-to-br from-[#FFF5F7] via-[#FFF8F0] to-[#FDF0F4] flex items-center border-b border-[#F3C5D0]">
-              <div className="hero-blob blob-1" />
-              <div className="hero-blob blob-2" />
-              <div className="hero-blob blob-3" />
-              <div className="absolute inset-0 bg-grid opacity-20" />
-              <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full text-left">
-                <div className="max-w-2xl space-y-6">
-                  <div className="inline-flex items-center gap-2 bg-[#E91E8C]/10 border border-[#E91E8C]/20 rounded-full py-1.5 px-4">
-                    <Sparkles size={14} className="text-[#E91E8C]" />
-                    <span className="text-[10px] font-bold text-[#E91E8C] tracking-wider uppercase">AI Voice Shop</span>
-                  </div>
-                  <h1 className="text-5xl md:text-6xl font-black text-[#2D2D2D] leading-[0.95]">
-                    Just <span className="text-[#E91E8C]">Say</span> It.<br />We'll Find It.
-                  </h1>
-                  <p className="text-md md:text-lg text-[#7B5C6E] leading-relaxed max-w-lg">
-                    Experience dynamic multilingual voice commerce. Shop simply by speaking in English or Roman Urdu!
-                  </p>
-                  <div className="flex gap-3">
-                    <Link to="/?search=" className="btn-primary px-8 py-3.5 text-sm flex items-center gap-2">
-                      Explore Catalog <ArrowRight size={16} />
-                    </Link>
-                    <button onClick={startVoiceSearch} className="btn-secondary px-6 py-3.5 text-sm flex items-center gap-2 border border-[#F3C5D0]">
-                      <Mic size={16} className="text-[#E91E8C]" /> Voice Search
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-        </section>
-      )}
+              </DotIndicatorContainer>
+            </HeroSection>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-
-        {/* ══════════════════════════════════════
-            DYNAMIC CATEGORY STRIP (Scrollable)
-        ══════════════════════════════════════ */}
-        {!isSearching && categories.length > 0 && (
-          <section className="mb-12">
-            <div className="mb-6">
-              <h2 className="text-2xl md:text-3xl font-black text-[#2D2D2D]">
-                Shop by <span className="text-[#E91E8C]">Category</span>
-              </h2>
-              <p className="text-sm mt-1 text-[#7B5C6E] font-medium">Curated collections just for you</p>
-            </div>
-            
-            {/* Horizontal Scrollable Category Strip */}
-            <div className="flex gap-4 overflow-x-auto pb-4 pt-2 whitespace-nowrap scrollbar-thin scrollbar-thumb-[#E91E8C] scrollbar-track-[#FFF5F7]">
-              {categories.map((cat) => {
-                const initial = cat.name?.charAt(0).toUpperCase() || 'C';
-                return (
-                  <Link
+            {/* 2. CATEGORY PILL STRIP */}
+            <CategoryStripSection>
+              <ScrollablePillRow>
+                <CategoryPillButton
+                  key="All"
+                  active={!filterCategory}
+                  onClick={() => updateFilterParam('category', '')}
+                >
+                  <span>✨</span>
+                  <span>All</span>
+                </CategoryPillButton>
+                {categories.map((cat) => (
+                  <CategoryPillButton
                     key={cat._id}
-                    to={`/?category=${cat.name}`}
-                    className="flex flex-col items-center gap-3 p-3 bg-white border border-[#F3C5D0] rounded-[16px] shadow-[0_4px_12px_rgba(233,30,99,0.04)] hover:border-[#E91E8C] transition-all hover:scale-[1.05] min-w-[110px] cursor-pointer group"
+                    active={filterCategory.toLowerCase() === cat.name.toLowerCase()}
+                    onClick={() => {
+                      updateFilterParam('category', cat.name);
+                    }}
                   >
-                    {/* Category Image or Initial Fallback */}
-                    {cat.image ? (
-                      <div className="w-14 h-14 rounded-full overflow-hidden border border-[#F3C5D0] relative flex items-center justify-center">
-                        <img 
-                          src={cat.image} 
-                          alt={cat.name} 
-                          className="w-full h-full object-cover" 
-                          onError={(e) => { e.target.style.display = 'none'; e.target.nextSibling.style.display = 'flex'; }}
-                        />
-                        <div 
-                          className="w-full h-full bg-[#FFF5F7] flex items-center justify-center text-[#E91E8C] text-xl font-black"
-                          style={{ display: 'none' }}
+                    <span>{cat.icon || '📦'}</span>
+                    <span>{cat.name}</span>
+                  </CategoryPillButton>
+                ))}
+              </ScrollablePillRow>
+            </CategoryStripSection>
+
+            {/* 3. FLASH SALE COUNTDOWN TICKER */}
+            <FlashSaleSection>
+              <FlashHeader>
+                <FlashTitle>
+                  <span>⚡ Flash Sale</span>
+                </FlashTitle>
+                <FlashCountdown>
+                  <Clock size={16} />
+                  <span>Ends In:</span>
+                  <TimerBox>{String(countdown.h).padStart(2, '0')}</TimerBox>:
+                  <TimerBox>{String(countdown.m).padStart(2, '0')}</TimerBox>:
+                  <TimerBox>{String(countdown.s).padStart(2, '0')}</TimerBox>
+                </FlashCountdown>
+              </FlashHeader>
+
+              <FlashItemsRow>
+                {flashSaleProducts.map((p) => (
+                  <FlashCard key={p._id}>
+                    <FlashCardImageLink to={`/product/${p._id}`}>
+                      <FlashDiscountBadge>-{p.discountPercent}%</FlashDiscountBadge>
+                      <ProductImage src={p.image || p.images?.[0]} alt={p.name} category={p.category?.name} />
+                    </FlashCardImageLink>
+                    <FlashCardName>{p.name}</FlashCardName>
+                    <FlashPriceGroup>
+                      <FlashSalePrice>Rs. {p.price?.toLocaleString()}</FlashSalePrice>
+                      <FlashOriginalPrice>Rs. {p.originalPrice?.toLocaleString()}</FlashOriginalPrice>
+                    </FlashPriceGroup>
+                  </FlashCard>
+                ))}
+              </FlashItemsRow>
+            </FlashSaleSection>
+
+            {/* 4. DUAL PROMO AD GRID */}
+            <PromoGrid>
+              {/* Large Left Banner */}
+              <PromoBanner
+                gradient="linear-gradient(135deg, #1C0A35 0%, #3B1259 100%)"
+                large
+                as={motion.div}
+                whileHover={{ scale: 1.02 }}
+                transition={{ duration: 0.3 }}
+              >
+                <PromoImage src="https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=600" />
+                <PromoContent large>
+                  <PromoTag>SUPER SALE</PromoTag>
+                  <PromoHeading large>Audio Carnival Up to 50% Off</PromoHeading>
+                  <PromoButton to="/?search=Headphones" accent>Shop Now</PromoButton>
+                </PromoContent>
+              </PromoBanner>
+
+              {/* Right Small Banners */}
+              <RightPromoColumn>
+                <PromoBanner
+                  gradient="linear-gradient(135deg, #0A2E2F 0%, #155E63 100%)"
+                  as={motion.div}
+                  whileHover={{ scale: 1.02 }}
+                  transition={{ duration: 0.3 }}
+                >
+                  <PromoImage src="https://images.unsplash.com/photo-1483985988355-763728e1935b?w=600" />
+                  <PromoContent>
+                    <PromoTag>NEW TRENDS</PromoTag>
+                    <PromoHeading>Style Elevation Activewear</PromoHeading>
+                    <PromoButton to="/?search=Fashion">View Trends</PromoButton>
+                  </PromoContent>
+                </PromoBanner>
+
+                <PromoBanner
+                  gradient="linear-gradient(135deg, #0D1B2A 0%, #1B263B 100%)"
+                  as={motion.div}
+                  whileHover={{ scale: 1.02 }}
+                  transition={{ duration: 0.3 }}
+                >
+                  <PromoImage src="https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=600" />
+                  <PromoContent>
+                    <PromoTag style={{ backgroundColor: '#FFD700', color: '#1A1A2E' }}>Hot Pick</PromoTag>
+                    <PromoHeading style={{ color: '#FFD700' }}>Smart Accessories</PromoHeading>
+                    <PromoButton to="/?search=Accessories" accent>Explore</PromoButton>
+                  </PromoContent>
+                </PromoBanner>
+              </RightPromoColumn>
+            </PromoGrid>
+
+            {/* 5. FEATURED PRODUCTS GRID */}
+            <section style={{ marginBottom: '40px' }}>
+              <SectionTitle>Featured Products</SectionTitle>
+              {loading ? (
+                <ProductGrid>
+                  {Array.from({ length: 8 }).map((_, i) => (
+                    <SkeletonCardBox key={i}>
+                      <SkeletonShimmer style={{ height: '180px' }} />
+                      <SkeletonShimmer style={{ height: '14px', width: '40%' }} />
+                      <SkeletonShimmer style={{ height: '18px', width: '85%' }} />
+                      <SkeletonShimmer style={{ height: '14px', width: '50%' }} />
+                      <SkeletonShimmer style={{ height: '36px', marginTop: '12px' }} />
+                    </SkeletonCardBox>
+                  ))}
+                </ProductGrid>
+              ) : (
+                <ProductGrid id="featured-grid">
+                  {products.slice(0, 8).map((p) => {
+                    const avgRating = p.reviews && p.reviews.length > 0
+                      ? p.reviews.reduce((acc, r) => acc + r.rating, 0) / p.reviews.length
+                      : 0;
+                    return (
+                      <CardWrapper
+                        key={p._id}
+                        as={motion.div}
+                        whileHover={{ y: -4, boxShadow: '0 8px 25px rgba(26, 26, 46, 0.08)' }}
+                        transition={{ duration: 0.25 }}
+                      >
+                        <WishlistHeartButton
+                          as={motion.button}
+                          whileTap={{ scale: 0.85 }}
+                          filled={wishlist.includes(p._id)}
+                          onClick={() => toggleWishlist(p._id)}
                         >
-                          {initial}
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="w-14 h-14 rounded-full bg-[#FFF5F7] border border-[#F3C5D0] flex items-center justify-center text-[#E91E8C] text-xl font-black">
-                        {initial}
-                      </div>
-                    )}
+                          <Heart size={16} style={{ fill: wishlist.includes(p._id) ? '#FF3B3B' : 'transparent' }} />
+                        </WishlistHeartButton>
 
-                    <span className="text-xs font-extrabold text-[#2D2D2D] whitespace-normal text-center w-24 leading-tight group-hover:text-[#E91E8C] transition-colors">{cat.name}</span>
-                  </Link>
-                );
-              })}
-            </div>
-          </section>
+                        <CardImageLink to={`/product/${p._id}`}>
+                          <ProductImage src={p.image || p.images?.[0]} alt={p.name} category={p.category?.name} />
+                          <QuickViewOverlay className="quickview">
+                            <QuickViewBadge>
+                              <Eye size={12} />
+                              <span>Quick View</span>
+                            </QuickViewBadge>
+                          </QuickViewOverlay>
+                        </CardImageLink>
+
+                        <CardBrand>{p.brand || 'Exclusive'}</CardBrand>
+                        <CardName to={`/product/${p._id}`}>{p.name}</CardName>
+                        
+                        <RatingRow>
+                          <StarRating count={Math.round(avgRating)} />
+                          <ReviewCountText>({p.reviews ? p.reviews.length : 0})</ReviewCountText>
+                        </RatingRow>
+
+                        <CostRow>
+                          <PriceText>Rs. {p.price?.toLocaleString()}</PriceText>
+                          {p.originalPrice && p.originalPrice > p.price && (
+                            <StruckPriceText>Rs. {p.originalPrice?.toLocaleString()}</StruckPriceText>
+                          )}
+                        </CostRow>
+
+                        <AddToCartBtn onClick={(e) => handleAddToCart(p, e)} disabled={p.countInStock <= 0}>
+                          <ShoppingBag size={14} />
+                          <span>{p.countInStock > 0 ? 'Add to Cart' : 'Out of Stock'}</span>
+                        </AddToCartBtn>
+                      </CardWrapper>
+                    );
+                  })}
+                </ProductGrid>
+              )}
+            </section>
+
+            {/* 6. BRAND SHOWCASE ROW */}
+            <BrandSection>
+              <SectionTitle style={{ display: 'inline-block', marginBottom: '24px' }}>Official Brands</SectionTitle>
+              <MarqueeContainer>
+                <MarqueeRow>
+                  {/* Map twice to enable seamless loop */}
+                  {["SAMSUNG", "SONY", "HUAWEI", "OUTFITTERS", "KHAADI", "SAPPHIRE", "APPLE", "XIAOMI", "SAMSUNG", "SONY", "HUAWEI", "OUTFITTERS", "KHAADI", "SAPPHIRE", "APPLE", "XIAOMI"].map((brand, idx) => (
+                    <BrandLogoBox key={idx} onClick={() => navigate(`/?search=${brand}`)}>
+                      {brand}
+                    </BrandLogoBox>
+                  ))}
+                </MarqueeRow>
+              </MarqueeContainer>
+            </BrandSection>
+
+            {/* 7. CURATED COLLECTIONS */}
+            <CuratedSection>
+              <TabList>
+                <TabButton active={activeTab === 'picks'} onClick={() => setActiveTab('picks')}>
+                  <span>🔥</span>
+                  <span>Top Picks</span>
+                </TabButton>
+                <TabButton active={activeTab === 'new'} onClick={() => setActiveTab('new')}>
+                  <span>🆕</span>
+                  <span>New Arrivals</span>
+                </TabButton>
+                <TabButton active={activeTab === 'best'} onClick={() => setActiveTab('best')}>
+                  <span>⭐</span>
+                  <span>Best Sellers</span>
+                </TabButton>
+              </TabList>
+
+              <CuratedContentWrapper>
+                <AnimatePresence mode="wait">
+                  <motion.div
+                    key={activeTab}
+                    initial={{ opacity: 0, x: 20 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: -20 }}
+                    transition={{ duration: 0.25 }}
+                  >
+                    <ProductGrid>
+                      {tabProducts.map((p) => {
+                        const avgRating = p.reviews && p.reviews.length > 0
+                          ? p.reviews.reduce((acc, r) => acc + r.rating, 0) / p.reviews.length
+                          : 0;
+                        return (
+                          <CardWrapper
+                            key={p._id}
+                            as={motion.div}
+                            whileHover={{ y: -4, boxShadow: '0 8px 25px rgba(26, 26, 46, 0.08)' }}
+                            transition={{ duration: 0.25 }}
+                          >
+                            <WishlistHeartButton
+                              as={motion.button}
+                              whileTap={{ scale: 0.85 }}
+                              filled={wishlist.includes(p._id)}
+                              onClick={() => toggleWishlist(p._id)}
+                            >
+                              <Heart size={16} style={{ fill: wishlist.includes(p._id) ? '#FF3B3B' : 'transparent' }} />
+                            </WishlistHeartButton>
+
+                            <CardImageLink to={`/product/${p._id}`}>
+                              <ProductImage src={p.image || p.images?.[0]} alt={p.name} category={p.category?.name} />
+                              <QuickViewOverlay className="quickview">
+                                <QuickViewBadge>
+                                  <Eye size={12} />
+                                  <span>Quick View</span>
+                                </QuickViewBadge>
+                              </QuickViewOverlay>
+                            </CardImageLink>
+
+                            <CardBrand>{p.brand || 'Exclusive'}</CardBrand>
+                            <CardName to={`/product/${p._id}`}>{p.name}</CardName>
+                            
+                            <RatingRow>
+                              <StarRating count={Math.round(avgRating)} />
+                              <ReviewCountText>({p.reviews ? p.reviews.length : 0})</ReviewCountText>
+                            </RatingRow>
+
+                            <CostRow>
+                              <PriceText>Rs. {p.price?.toLocaleString()}</PriceText>
+                              {p.originalPrice && p.originalPrice > p.price && (
+                                <StruckPriceText>Rs. {p.originalPrice?.toLocaleString()}</StruckPriceText>
+                              )}
+                            </CostRow>
+
+                            <AddToCartBtn onClick={(e) => handleAddToCart(p, e)} disabled={p.countInStock <= 0}>
+                              <ShoppingBag size={14} />
+                              <span>{p.countInStock > 0 ? 'Add to Cart' : 'Out of Stock'}</span>
+                            </AddToCartBtn>
+                          </CardWrapper>
+                        );
+                      })}
+                    </ProductGrid>
+                  </motion.div>
+                </AnimatePresence>
+              </CuratedContentWrapper>
+            </CuratedSection>
+          </>
         )}
-
-        {/* ══════════════════════════════════════
-            FEATURED DEAL BANNER
-        ══════════════════════════════════════ */}
-        {!isSearching && (
-          <section className="mb-12">
-            <div
-              className="rounded-2xl overflow-hidden relative p-6 md:p-8 flex flex-col md:flex-row items-center justify-between gap-6 bg-white border border-[#F3C5D0] shadow-[0_4px_16px_rgba(233,30,99,0.08)]"
-            >
-              {/* Decorative blob */}
-              <div className="absolute right-0 top-0 w-64 h-64 opacity-10 pointer-events-none bg-radial from-[#E91E8C] to-transparent rounded-full" />
-
-              <div className="relative z-10">
-                <span className="badge bg-[#E91E8C] text-white text-[10px] font-bold px-2 py-0.5 rounded-[12px] mb-3 inline-block">
-                  <Tag size={9} className="inline mr-0.5" /> Limited Time Deal
-                </span>
-                <h3 className="text-2xl md:text-3xl font-black mb-2 text-[#2D2D2D]">
-                  Flash Sale — Up to <span className="text-[#E91E8C]">40% OFF</span>
-                </h3>
-                <p className="text-sm text-[#7B5C6E] font-semibold">
-                  Shop beautiful apparel, accessories & lifestyle selections before the offer ends
-                </p>
-              </div>
-
-              <div className="relative z-10 flex flex-col items-center gap-3">
-                <div className="flex items-center gap-3">
-                  <Clock size={16} className="text-[#E91E8C]" />
-                  <span className="text-sm font-bold text-[#7B5C6E]">Ends in</span>
-                </div>
-                <div className="flex items-center gap-3">
-                  <TimeBlock value={countdown.h} label="hrs" />
-                  <span className="text-2xl font-black text-[#E91E8C]">:</span>
-                  <TimeBlock value={countdown.m} label="min" />
-                  <span className="text-2xl font-black text-[#E91E8C]">:</span>
-                  <TimeBlock value={countdown.s} label="sec" />
-                </div>
-                <Link to="/?search=" className="btn-accent px-6 py-2.5 text-xs flex items-center gap-2 cursor-pointer font-bold mt-2">
-                  Shop Now <ArrowRight size={14} />
-                </Link>
-              </div>
-            </div>
-          </section>
-        )}
-
-        {/* ══════════════════════════════════════
-            PRODUCT SECTION
-        ══════════════════════════════════════ */}
-        <section className="pb-16">
-          <div className="flex items-end justify-between mb-8 border-b border-[#F3C5D0]/40 pb-4">
-            <div>
-              <h2 className="text-2xl md:text-3xl font-black text-[#2D2D2D]">
-                {isSearching ? (
-                  <>Search Results <span className="text-[#E91E8C]">"{keyword || filterCategory || filterColor}"</span></>
-                ) : (
-                  <>Trending <span className="text-[#E91E8C]">Now</span></>
-                )}
-              </h2>
-              <p className="text-sm mt-1 text-[#7B5C6E] font-semibold">
-                {isSearching ? `${filteredProducts.length} items found matching criteria` : 'Curated premium picks for your lifestyle'}
-              </p>
-            </div>
-            {!isSearching && (
-              <Link to="/?search=" className="btn-ghost text-xs px-4 py-2.5 hidden sm:flex items-center gap-1 cursor-pointer">
-                View All <ChevronRight size={14} />
-              </Link>
-            )}
-          </div>
-
-          <motion.div
-            variants={containerVariants}
-            initial="hidden"
-            animate="show"
-            id="tour-product-grid"
-            className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6"
-          >
-            {filteredProducts.length === 0 ? (
-              <div className="col-span-full bg-white border border-[#F3C5D0] rounded-[20px] p-16 text-center shadow-[0_4px_16px_rgba(233,30,99,0.08)]">
-                <div className="w-20 h-20 rounded-2xl flex items-center justify-center mx-auto mb-6 bg-[#FFF5F7] border border-[#F3C5D0]">
-                  <Search size={36} className="text-[#E91E8C]" />
-                </div>
-                <h3 className="text-xl font-bold mb-2 text-[#2D2D2D]">No products found</h3>
-                <p className="text-[#7B5C6E] text-sm">Try a different search term, voice search command, or filter categories.</p>
-              </div>
-            ) : (
-              filteredProducts.map((product, i) => (
-                <ProductCard
-                  key={product._id}
-                  product={product}
-                  index={i}
-                  onAddToCart={p => dispatch(addToCart(p))}
-                />
-              ))
-            )}
-          </motion.div>
-        </section>
-
-      </div>
-    </div>
+      </ContentWrapper>
+    </HomeContainer>
   );
 };
 
